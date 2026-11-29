@@ -21,8 +21,8 @@ const config: RingInConfig = { enabled: true, minS: 10, maxS: 10, maxPerSession:
 const WAIT_MS = 10_000;
 
 const makeAudio = (muted = false) => ({
-  startRingTone: vi.fn(),
-  stopRingTone: vi.fn(),
+  startBell: vi.fn(),
+  stopBell: vi.fn(),
   isMuted: vi.fn(() => muted),
 });
 let audio: ReturnType<typeof makeAudio>;
@@ -79,7 +79,7 @@ describe('useIncomingCall scheduling', () => {
     expect(status(hook)).toBe('idle');
     wait(1);
     expect(status(hook)).toBe('ringing-in');
-    expect(audio.startRingTone).toHaveBeenCalledTimes(1);
+    expect(audio.startBell).toHaveBeenCalledTimes(1);
   });
 
   it('[Req 12.1] a key press counts as the first interaction', () => {
@@ -176,7 +176,7 @@ describe('useIncomingCall ringing', () => {
     expect(status(hook)).toBe('ringing-in');
     wait(1);
     expect(status(hook)).toBe('idle');
-    expect(audio.stopRingTone).toHaveBeenCalled();
+    expect(audio.stopBell).toHaveBeenCalled();
     expect(speakMock).not.toHaveBeenCalled();
   });
 
@@ -185,7 +185,7 @@ describe('useIncomingCall ringing', () => {
     const hook = setup();
     ringIn();
     expect(status(hook)).toBe('ringing-in');
-    expect(audio.startRingTone).toHaveBeenCalled();
+    expect(audio.startBell).toHaveBeenCalled();
   });
 });
 
@@ -201,7 +201,7 @@ describe('useIncomingCall message', () => {
     ringIn();
     pickUp(hook);
     expect(status(hook)).toBe('incoming-message');
-    expect(audio.stopRingTone).toHaveBeenCalled();
+    expect(audio.stopBell).toHaveBeenCalled();
     expect(speakMock).toHaveBeenCalledTimes(1);
     expect(speakMock).toHaveBeenCalledWith(shown(hook), INCOMING_VOICE, expect.any(Function));
     expect(INCOMING_MESSAGES).toContain(shown(hook));

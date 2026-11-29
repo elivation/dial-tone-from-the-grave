@@ -404,6 +404,44 @@ describe('AudioEngine sounds', () => {
     expect(tick.buffer?.length).toBeLessThan(8000 * 0.05);
   });
 
+  it('[Req 12.2] the incoming bell strikes two bursts per ring on the 0.4, 0.2, 0.4, 2 s cadence', () => {
+    makeEngine().startBell();
+    const starts = ctx.of('source').map((s) => +((s.started ?? 0) - 10).toFixed(3));
+    expect(starts.slice(0, 5)).toEqual([0, 0.6, 3, 3.6, 6]);
+    expect(ctx.of('oscillator')).toHaveLength(0);
+  });
+
+  it('[Req 12.2] the bell does not stack, stops with a fade, and is silenced by stopAll', () => {
+    const engine = makeEngine();
+    engine.startBell();
+    const count = ctx.of('source').length;
+    engine.startBell();
+    expect(ctx.of('source')).toHaveLength(count);
+    engine.stopBell();
+    const fade = ctx.of('gain').find((g) => g.gain.ramps.some((r) => r.value === 0));
+    expect(fade).toBeDefined();
+    for (const source of ctx.of('source')) expect(source.stopped).not.toBeNull();
+    engine.startBell();
+    engine.stopAll();
+    expect(
+      ctx
+        .of('source')
+        .slice(count)
+        .every((s) => s.stopped !== null),
+    ).toBe(true);
+  });
+
+  it('[Req 12.2] the outbound ringback is still the 400 and 450 Hz exchange tone', () => {
+    const engine = makeEngine();
+    engine.startRingTone();
+    expect(
+      ctx
+        .of('oscillator')
+        .map((o) => o.frequency.value)
+        .sort(),
+    ).toEqual([400, 450]);
+  });
+
   it('every sound goes through the master gain, so muting silences all of them', () => {
     const engine = makeEngine();
     engine.startDialTone();

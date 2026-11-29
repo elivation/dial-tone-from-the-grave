@@ -2,7 +2,7 @@
  * Every sound in the game, made with the Web Audio API. No audio files.
  * See design.md "Audio Design".
  */
-import { bookLand, dialClick, pageLand, pageTurn } from './sounds';
+import { bellBurst, bookLand, dialClick, pageLand, pageTurn } from './sounds';
 
 /** Session storage key for the mute choice. */
 export const MUTE_KEY = 'dtftg_muted';
@@ -36,7 +36,7 @@ export type DialPulse = { last: boolean };
 
 type Cadence = ReadonlyArray<readonly [on: number, off: number]>;
 type Playing = { stop: () => void };
-type Sound = 'dialTone' | 'ring' | 'busy' | 'static' | 'pageTurn';
+type Sound = 'dialTone' | 'ring' | 'bell' | 'busy' | 'static' | 'pageTurn';
 
 export type AudioEngineOptions = {
   /** Makes the audio context. Returns null where Web Audio does not exist. */
@@ -143,6 +143,46 @@ export class AudioEngine {
   }
   stopRingTone(): void {
     this.end('ring');
+  }
+
+  /**
+   * The phone ringing by itself: a struck bell on the same 0.4, 0.2, 0.4, 2 s cadence as the
+   * ringback, which stays the 400 and 450 Hz exchange tone. Each burst is its own buffer source.
+   */
+  startBell(): void {
+    this.loop('bell', (ctx, out) => {
+      const level = this.gain(ctx, 1, out);
+      let buffer = this.shotBuffers.get('bell');
+      if (!buffer) {
+        buffer = this.bufferOf(ctx, bellBurst(ctx.sampleRate));
+        this.shotBuffers.set('bell', buffer);
+      }
+      const sources: AudioBufferSourceNode[] = [];
+      let t = ctx.currentTime;
+      for (let cycle = 0; cycle < RING_CYCLES; cycle++) {
+        for (const [on, off] of RING_CADENCE) {
+          const source = ctx.createBufferSource();
+          source.buffer = buffer;
+          source.connect(level);
+          source.start(t);
+          sources.push(source);
+          t += on + off;
+        }
+      }
+      return () => {
+        const now = ctx.currentTime;
+        const end = now + EDGE_SECONDS;
+        this.safely(() => {
+          level.gain.cancelScheduledValues(now);
+          level.gain.setValueAtTime(level.gain.value, now);
+          level.gain.linearRampToValueAtTime(0, end);
+        });
+        for (const source of sources) this.safely(() => source.stop(end));
+      };
+    });
+  }
+  stopBell(): void {
+    this.end('bell');
   }
 
   startBusyTone(): void {

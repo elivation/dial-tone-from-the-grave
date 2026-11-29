@@ -7,7 +7,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bandpass, peak, rms, seededRandom, whiteNoise } from '../lib/dsp';
-import { bookLand, dialClick, pageLand, pageTurn } from '../lib/sounds';
+import { bellBurst, bookLand, dialClick, pageLand, pageTurn } from '../lib/sounds';
 
 const RATE = 48000;
 const OUT = '/tmp/dtftg-audio';
@@ -118,6 +118,23 @@ function bookSounds(): Entry[] {
   ];
 }
 
+function bellSounds(): Entry[] {
+  const burst = bellBurst(RATE);
+  return [
+    { name: 'bell-burst', note: 'one 0.4 s burst of the incoming bell', data: burst },
+    {
+      name: 'bell-ring',
+      note: 'the double ring on the 0.4, 0.2, 0.4 cadence, two rings',
+      data: arrange(6.6, [
+        [0, burst],
+        [0.6, burst],
+        [3, burst],
+        [3.6, burst],
+      ]),
+    },
+  ];
+}
+
 /** RMS over the part of the file that is not near silence, so a short sound is not averaged with its gaps. */
 function activeRms(data: Float32Array): number {
   const floor = peak(data) * 0.05;
@@ -127,7 +144,7 @@ function activeRms(data: Float32Array): number {
 const db = (value: number) => (value === 0 ? -Infinity : 20 * Math.log10(value)).toFixed(1);
 
 mkdirSync(OUT, { recursive: true });
-const entries = [...references(), ...dialSounds(), ...bookSounds()];
+const entries = [...references(), ...dialSounds(), ...bookSounds(), ...bellSounds()];
 console.log('file'.padEnd(34), 'secs', 'peak', 'dBFS', 'rms*', ' note');
 for (const { name, note, data } of entries) {
   const file = join(OUT, `${name}.wav`);

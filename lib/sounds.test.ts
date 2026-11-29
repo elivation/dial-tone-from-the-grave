@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { TURN_SECONDS } from '@/components/PhoneCanvas/pageTurn';
-import { peak, rms } from './dsp';
+import { highpass, peak, rms } from './dsp';
 import {
+  BELL_PEAK,
   BOOK_LAND_PEAK,
   CLICK_PEAK,
   CLUNK_PEAK,
   PAGE_LAND_PEAK,
   PAGE_TURN_PEAK,
+  bellBurst,
   bookLand,
   dialClick,
   pageLand,
@@ -94,5 +96,54 @@ describe('pageLand', () => {
     expect(tick.length / RATE).toBeLessThan(0.05);
     expect(peak(tick)).toBeGreaterThan(0.08);
     expect(peak(tick)).toBeLessThanOrEqual(PAGE_LAND_PEAK + FLOAT32_SLACK);
+  });
+});
+
+/** The strength of one frequency in the samples (the Goertzel algorithm), to see which pitches are there. */
+function strengthAt(data: Float32Array, rate: number, hz: number): number {
+  const coefficient = 2 * Math.cos((2 * Math.PI * hz) / rate);
+  let s1 = 0;
+  let s2 = 0;
+  for (const sample of data) {
+    const s0 = sample + coefficient * s1 - s2;
+    s2 = s1;
+    s1 = s0;
+  }
+  return Math.sqrt(s1 * s1 + s2 * s2 - coefficient * s1 * s2) / data.length;
+}
+
+describe('bellBurst', () => {
+  it('[Req 12.2] is a struck bell of inharmonic partials round 900 Hz, under 0.35', () => {
+    const bell = bellBurst(RATE);
+    expect(peak(bell)).toBeGreaterThan(0.3);
+    expect(peak(bell)).toBeLessThanOrEqual(BELL_PEAK + FLOAT32_SLACK);
+    expect(BELL_PEAK).toBeLessThanOrEqual(0.35);
+    const at = (hz: number) => strengthAt(bell, RATE, hz);
+    expect(at(900)).toBeGreaterThan(at(1300) * 4);
+    expect(at(900 * 2.4)).toBeGreaterThan(at(1300) * 2);
+    // Not a harmonic series: nothing special at twice the base pitch.
+    expect(at(900 * 2.4)).toBeGreaterThan(at(1800) * 2);
+  });
+
+  it('[Req 12.2] the clapper strikes about 18 times a second for 0.4 s, then the bell rings out', () => {
+    const bell = bellBurst(RATE);
+    // The highest partial dies fastest, so it shows each strike on its own.
+    const bright = highpass(bell, RATE, 4500);
+    expect(bell.length / RATE).toBeGreaterThan(0.55);
+    expect(bell.length / RATE).toBeLessThan(0.8);
+    const window = Math.ceil(RATE * 0.005);
+    const onsets = [];
+    for (let i = window; i < Math.ceil(RATE * 0.4); i += window) {
+      const now = peak(bright.subarray(i, i + window));
+      const before = peak(bright.subarray(i - window, i));
+      if (now > before * 1.5 && now > 0.01) onsets.push(i / RATE);
+    }
+    expect(onsets.length).toBeGreaterThanOrEqual(6);
+    expect(onsets.length).toBeLessThanOrEqual(9);
+  });
+
+  it('[Req 12.2] is repeatable and ends near zero', () => {
+    expect(bellBurst(RATE)).toEqual(bellBurst(RATE));
+    expect(Math.abs(bellBurst(RATE).at(-1) ?? 1)).toBeLessThan(0.005);
   });
 });

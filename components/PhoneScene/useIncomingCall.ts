@@ -21,7 +21,7 @@ export const INCOMING_COUNT_KEY = 'dtftg_incoming_count';
 const RETRY_MS = 5000;
 
 /** The sound the incoming ring needs. The real AudioEngine fits, and tests pass a fake. */
-export type IncomingAudio = Pick<AudioEngine, 'startRingTone' | 'stopRingTone' | 'isMuted'>;
+export type IncomingAudio = Pick<AudioEngine, 'startBell' | 'stopBell' | 'isMuted'>;
 
 // NEXT_PUBLIC variables are replaced at build time, so each one has to be named in full here.
 const ENV_CONFIG = readRingInConfig({
@@ -110,15 +110,15 @@ export function useIncomingCall({
   const ringing = state.status === 'ringing-in';
   useEffect(() => {
     if (!ringing) return;
-    // Muting turns the engine's master gain to 0, so a muted phone rings on screen only.
-    audio.startRingTone();
+    // A bell, not the exchange tone: nobody is waiting on the line. Muting turns the master gain to 0, so a muted phone rings on screen only.
+    audio.startBell();
     const timer = setTimeout(
       () => latest.current.send({ type: 'RING_TIMEOUT' }),
       RING_IN_TIMEOUT_MS,
     );
     return () => {
       clearTimeout(timer);
-      audio.stopRingTone();
+      audio.stopBell();
     };
   }, [ringing, audio]);
 

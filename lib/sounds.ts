@@ -157,3 +157,45 @@ export function pageLand(rate: number): Float32Array {
   fadeEnd(out, rate);
   return out;
 }
+
+/** Loudest sample of the incoming bell. Brighter than a sine, so it is held under 0.35. */
+export const BELL_PEAK = 0.35;
+
+const BELL_HZ = 900;
+/** Partial pitch as a multiple of the base, loudness, and decay time in seconds. Not a harmonic series, which is what makes it a bell. */
+const BELL_PARTIALS = [
+  [1, 1, 0.12],
+  [2.4, 0.55, 0.07],
+  [4.1, 0.35, 0.045],
+  [5.8, 0.2, 0.03],
+] as const;
+const CLAPPER_HZ = 18;
+const BURST_SECONDS = 0.4;
+const RING_OUT_SECONDS = 0.25;
+
+/**
+ * One 0.4 s burst of the bell: the clapper strikes about 18 times a second, and each strike
+ * sets four inharmonic partials ringing. The last strike rings out for a quarter of a second.
+ */
+export function bellBurst(rate: number): Float32Array {
+  const random = seededRandom(9001);
+  const out = new Float32Array(Math.ceil(rate * (BURST_SECONDS + RING_OUT_SECONDS)));
+  for (let k = 0; k / CLAPPER_HZ < BURST_SECONDS; k++) {
+    const start = Math.round((k / CLAPPER_HZ) * rate);
+    const strength = 0.85 + random() * 0.3;
+    for (const [ratio, weight, decay] of BELL_PARTIALS) {
+      for (let i = 0; start + i < out.length; i++) {
+        const t = i / rate;
+        const decayed = Math.exp(-t / decay);
+        if (decayed < 0.001) break;
+        const envelope = decayed * Math.min(1, t / 0.0006);
+        out[start + i] =
+          (out[start + i] ?? 0) +
+          strength * weight * envelope * Math.sin(2 * Math.PI * BELL_HZ * ratio * t);
+      }
+    }
+  }
+  normalise(out, BELL_PEAK);
+  fadeEnd(out, rate, 0.005);
+  return out;
+}
