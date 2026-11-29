@@ -6,6 +6,16 @@ type Call = { value: number; time: number };
 class FakeParam {
   value = 0;
   sets: Call[] = [];
+  ramps: Call[] = [];
+  cancelled: number[] = [];
+  linearRampToValueAtTime(value: number, time: number) {
+    this.ramps.push({ value, time });
+    return this;
+  }
+  cancelScheduledValues(time: number) {
+    this.cancelled.push(time);
+    return this;
+  }
   setValueAtTime(value: number, time: number) {
     this.sets.push({ value, time });
     return this;
@@ -93,6 +103,16 @@ function makeEngine(options: { storage?: FakeStorage | null; noAudio?: boolean }
     storage: options.storage === undefined ? storage : options.storage,
   });
 }
+
+/** Each burst of a cadence: when it starts and when it is silent again, in seconds from the start. */
+const bursts = (mixer: FakeNode) => {
+  const ups = mixer.gain.ramps.filter((r) => r.value > 0);
+  const downs = mixer.gain.ramps.filter((r) => r.value === 0);
+  return ups.map((up, i) => ({
+    on: +(up.time - 0.006 - 10).toFixed(3),
+    off: +((downs[i]?.time ?? NaN) - 10).toFixed(3),
+  }));
+};
 
 /** The gain the sound passes through before the master gain. */
 const masterOf = () => ctx.of('gain')[0] as FakeNode;
@@ -219,43 +239,64 @@ describe('AudioEngine sounds', () => {
     expect(ctx.of('oscillator')).toHaveLength(1);
   });
 
+  // Changed for task 53 (Q1): the gain no longer jumps at each edge, it ramps over EDGE seconds.
+  // The cadence is the same: a burst starts at its time, and is silent again when it ends.
   it('[Req 8.4] ring tone mixes 400 and 450 Hz, 400 ms on, 200 off, 400 on, 2 s off', () => {
     makeEngine().startRingTone();
     const oscillators = ctx.of('oscillator');
     expect(oscillators.map((o) => o.frequency.value).sort()).toEqual([400, 450]);
-    const mixer = ctx.of('gain').find((g) => g.gain.sets.length > 0) as FakeNode;
-    const first = mixer.gain.sets
-      .slice(0, 5)
-      .map((s) => [s.value > 0 ? 1 : 0, +(s.time - 10).toFixed(3)]);
-    expect(first).toEqual([
-      [0, 0],
-      [1, 0],
-      [0, 0.4],
-      [1, 0.6],
-      [0, 1],
+    const mixer = ctx.of('gain').find((g) => g.gain.ramps.length > 0) as FakeNode;
+    expect(bursts(mixer).slice(0, 3)).toEqual([
+      { on: 0, off: 0.4 },
+      { on: 0.6, off: 1 },
+      { on: 3, off: 3.4 },
     ]);
-    // The next ring starts after the 2 second gap.
-    const next = mixer.gain.sets[5] as Call;
-    expect(+(next.time - 10).toFixed(3)).toBe(3);
+    expect(mixer.gain.ramps[0]?.value).toBe(0.25);
   });
 
   it('[Req 8.6] busy tone is 400 Hz, 375 ms on and 375 ms off', () => {
     makeEngine().startBusyTone();
     const [tone] = ctx.of('oscillator') as [FakeNode];
     expect(tone.frequency.value).toBe(400);
-    const mixer = ctx.of('gain').find((g) => g.gain.sets.length > 0) as FakeNode;
-    const times = mixer.gain.sets.slice(0, 5).map((s) => +(s.time - 10).toFixed(3));
-    expect(times).toEqual([0, 0, 0.375, 0.75, 0.75 + 0.375]);
+    const mixer = ctx.of('gain').find((g) => g.gain.ramps.length > 0) as FakeNode;
+    expect(bursts(mixer).slice(0, 3)).toEqual([
+      { on: 0, off: 0.375 },
+      { on: 0.75, off: 1.125 },
+      { on: 1.5, off: 1.875 },
+    ]);
   });
 
   it('[Req 8.5] disconnected tone is three 400 Hz pips, 150 ms on and 150 ms off, then silence', () => {
     makeEngine().playDisconnectedTone();
     const [tone] = ctx.of('oscillator') as [FakeNode];
     expect(tone.frequency.value).toBe(400);
-    const mixer = ctx.of('gain').find((g) => g.gain.sets.length > 0) as FakeNode;
-    const ons = mixer.gain.sets.filter((s) => s.value > 0).map((s) => +(s.time - 10).toFixed(3));
-    expect(ons).toEqual([0, 0.3, 0.6]);
+    const mixer = ctx.of('gain').find((g) => g.gain.ramps.length > 0) as FakeNode;
+    expect(bursts(mixer)).toEqual([
+      { on: 0, off: 0.15 },
+      { on: 0.3, off: 0.45 },
+      { on: 0.6, off: 0.75 },
+    ]);
     expect(tone.stopped).toBeCloseTo(10.9, 6);
+  });
+
+  it('[Req 8.3] tones fade in and out over a few milliseconds, so no edge clicks', () => {
+    const engine = makeEngine();
+    engine.startDialTone();
+    const mixer = ctx.of('gain').find((g) => g.gain.ramps.length > 0) as FakeNode;
+    expect(mixer.gain.value).toBe(0);
+    expect(mixer.gain.ramps[0]).toEqual({ value: 0.3, time: 10.006 });
+    const [tone] = ctx.of('oscillator') as [FakeNode];
+    engine.stopDialTone();
+    expect(mixer.gain.ramps[1]).toEqual({ value: 0, time: 10.006 });
+    expect(tone.stopped).toBeCloseTo(10.006, 6);
+  });
+
+  it('[Req 8.4] every ramp in a cadence is a few milliseconds long, and none is a step', () => {
+    makeEngine().startRingTone();
+    const mixer = ctx.of('gain').find((g) => g.gain.ramps.length > 0) as FakeNode;
+    for (const ramp of mixer.gain.ramps.filter((r) => r.value > 0)) {
+      expect(mixer.gain.sets.some((s) => Math.abs(s.time - (ramp.time - 0.006)) < 1e-9)).toBe(true);
+    }
   });
 
   // Changed for task 53 (D1), at the owner's request: the old spec (5 ms of noise through an 800 Hz

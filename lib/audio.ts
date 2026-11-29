@@ -26,6 +26,8 @@ const PIP_COUNT = 3;
 
 /** How many different clicks there are before the pattern repeats. */
 const CLICK_VARIANTS = 12;
+/** Every tone fades in and out over this long, in seconds, so a switch on or off never clicks. */
+const EDGE_SECONDS = 0.006;
 const STATIC_SECONDS = 2;
 const STATIC_LEVEL = { low: 0.05, high: 0.4 };
 
@@ -119,8 +121,11 @@ export class AudioEngine {
 
   startDialTone(): void {
     this.loop('dialTone', (ctx, out) => {
-      const mix = this.gain(ctx, 0.3, out);
-      return this.oscillators(ctx, [DIAL_TONE_HZ], mix).stop;
+      const mix = this.gain(ctx, 0, out);
+      const tones = this.oscillators(ctx, [DIAL_TONE_HZ], mix);
+      mix.gain.setValueAtTime(0, ctx.currentTime);
+      mix.gain.linearRampToValueAtTime(0.3, ctx.currentTime + EDGE_SECONDS);
+      return () => this.fadeOut(ctx, mix, tones);
     });
   }
   stopDialTone(): void {
@@ -132,7 +137,7 @@ export class AudioEngine {
       const mix = this.gain(ctx, 0, out);
       const tones = this.oscillators(ctx, RING_HZ, mix);
       this.schedule(mix.gain, 0.25, RING_CADENCE, RING_CYCLES, ctx.currentTime, tones);
-      return tones.stop;
+      return () => this.fadeOut(ctx, mix, tones);
     });
   }
   stopRingTone(): void {
@@ -144,7 +149,7 @@ export class AudioEngine {
       const mix = this.gain(ctx, 0, out);
       const tones = this.oscillators(ctx, [BUSY_HZ], mix);
       this.schedule(mix.gain, 0.3, BUSY_CADENCE, BUSY_CYCLES, ctx.currentTime, tones);
-      return tones.stop;
+      return () => this.fadeOut(ctx, mix, tones);
     });
   }
   stopBusyTone(): void {
@@ -301,8 +306,11 @@ export class AudioEngine {
     let t = from;
     for (let i = 0; i < cycles; i++) {
       for (const [on, off] of cadence) {
-        gain.setValueAtTime(level, t);
-        gain.setValueAtTime(0, t + on);
+        // The ramps keep the cadence: each burst starts at t and is silent again at t + on.
+        gain.setValueAtTime(0, t);
+        gain.linearRampToValueAtTime(level, t + EDGE_SECONDS);
+        gain.setValueAtTime(level, t + on - EDGE_SECONDS);
+        gain.linearRampToValueAtTime(0, t + on);
         t += on + off;
       }
     }
@@ -313,6 +321,18 @@ export class AudioEngine {
     const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
     buffer.getChannelData(0).set(samples);
     return buffer;
+  }
+
+  /** Brings a tone down over a few milliseconds, then stops its oscillators, so hanging up does not click. */
+  private fadeOut(ctx: AudioContext, mix: GainNode, tones: { nodes: OscillatorNode[] }): void {
+    const now = ctx.currentTime;
+    const end = now + EDGE_SECONDS;
+    this.safely(() => {
+      mix.gain.cancelScheduledValues(now);
+      mix.gain.setValueAtTime(mix.gain.value, now);
+      mix.gain.linearRampToValueAtTime(0, end);
+    });
+    for (const osc of tones.nodes) this.safely(() => osc.stop(end));
   }
 
   private noise(ctx: AudioContext, seconds: number): AudioBuffer {
