@@ -121,6 +121,17 @@ describe('AudioEngine mute and set-up', () => {
     expect(masterOf().gain.value).toBe(0);
   });
 
+  it('[Req 8.7] tells listeners when the mute choice changes, until they unsubscribe', () => {
+    const engine = new AudioEngine({ createContext: () => null, storage: null });
+    const listener = vi.fn();
+    const off = engine.onMuteChange(listener);
+    engine.setMuted(false);
+    expect(listener).toHaveBeenCalledTimes(1);
+    off();
+    engine.setMuted(true);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
   it('[Req 8.7] remembers the choice for the session, and reads it back', () => {
     makeEngine().setMuted(false);
     expect(storage.getItem(MUTE_KEY)).toBe('false');

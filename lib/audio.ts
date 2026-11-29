@@ -63,6 +63,7 @@ export class AudioEngine {
   private master: GainNode | null = null;
   private muted: boolean;
   private readonly playing = new Map<Sound, Playing>();
+  private readonly muteListeners = new Set<() => void>();
   private clickBuffer: AudioBuffer | null = null;
   private noiseBuffer: AudioBuffer | null = null;
 
@@ -89,6 +90,13 @@ export class AudioEngine {
     }
     if (!muted) this.ready();
     if (this.master) this.master.gain.value = muted ? 0 : 1;
+    this.muteListeners.forEach((listener) => listener());
+  }
+
+  /** Calls the listener whenever the mute choice is set. Returns a function that stops the calls. */
+  onMuteChange(listener: () => void): () => void {
+    this.muteListeners.add(listener);
+    return () => void this.muteListeners.delete(listener);
   }
 
   /** Wakes the audio on the first pointer press or key press, which browsers need before they allow sound. */

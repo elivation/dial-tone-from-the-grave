@@ -115,6 +115,17 @@ afterEach(() => {
 describe('PhoneScene poster', () => {
   const pickUpSpy = () => (call.current as UseCall).pickUp;
 
+  it('[Req 8.7] nudges about the sound once the phone is off the hook, but not on the emergency notice', () => {
+    setChat();
+    setCall({ status: 'emergency-notice' });
+    const { unmount } = render(<PhoneScene />);
+    expect(screen.queryByRole('complementary', { name: 'Sound' })).not.toBeInTheDocument();
+    unmount();
+    setCall({ status: 'off-hook' });
+    render(<PhoneScene />);
+    expect(screen.getByRole('complementary', { name: 'Sound' })).toBeInTheDocument();
+  });
+
   it('[Req 5.3] leaves the scene asleep until the first tap', async () => {
     setChat();
     render(<PhoneScene />);

@@ -1,9 +1,10 @@
 'use client';
-import { useState, useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { getAudioEngine, type AudioEngine } from '@/lib/audio';
 import { primeSpeech } from '@/lib/speak';
 
-export type MuteControl = Pick<AudioEngine, 'isMuted' | 'setMuted'>;
+export type MuteControl = Pick<AudioEngine, 'isMuted' | 'setMuted'> &
+  Partial<Pick<AudioEngine, 'onMuteChange'>>;
 
 const subscribeNever = () => () => {};
 // The server has no session, so it always renders muted. The client then shows the remembered choice.
@@ -12,8 +13,17 @@ const mutedOnServer = () => true;
 /** Sound on or off. Starts muted. The engine remembers the choice for the session. */
 export function MuteToggle({ audio }: { audio?: MuteControl }) {
   const engine = () => audio ?? getAudioEngine();
-  const remembered = useSyncExternalStore(subscribeNever, () => engine().isMuted(), mutedOnServer);
   const [chosen, setChosen] = useState<boolean | null>(null);
+  // A change made elsewhere, such as the sound nudge, replaces the choice made with this button.
+  const subscribe = useCallback(
+    (notify: () => void) =>
+      (audio ?? getAudioEngine()).onMuteChange?.(() => {
+        setChosen(null);
+        notify();
+      }) ?? subscribeNever(),
+    [audio],
+  );
+  const remembered = useSyncExternalStore(subscribe, () => engine().isMuted(), mutedOnServer);
   const muted = chosen ?? remembered;
   const toggle = () => {
     if (muted) primeSpeech();

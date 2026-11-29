@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MuteToggle, type MuteControl } from './MuteToggle';
 
@@ -48,6 +48,26 @@ describe('MuteToggle', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Mute' }));
     expect(speak).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
+  });
+
+  it('[Req 8.7] follows the engine when the sound is turned on somewhere else', () => {
+    let state = true;
+    const listeners = new Set<() => void>();
+    const audio = {
+      isMuted: () => state,
+      setMuted: (next: boolean) => {
+        state = next;
+        listeners.forEach((listener) => listener());
+      },
+      onMuteChange: (listener: () => void) => {
+        listeners.add(listener);
+        return () => void listeners.delete(listener);
+      },
+    };
+    render(<MuteToggle audio={audio} />);
+    expect(screen.getByRole('button', { name: 'Unmute' })).toBeInTheDocument();
+    act(() => audio.setMuted(false));
+    expect(screen.getByRole('button', { name: 'Mute' })).toBeInTheDocument();
   });
 
   it('[Req 8.7] shows the choice remembered for the session', () => {

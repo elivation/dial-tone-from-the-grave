@@ -13,6 +13,7 @@ import { Handset } from '@/components/Handset';
 import { IncomingMessage } from '@/components/IncomingMessage';
 import { OfflineNotice } from '@/components/OfflineNotice';
 import { MuteToggle } from '@/components/MuteToggle';
+import { SoundNudge } from '@/components/SoundNudge';
 import { OperatorPanel } from '@/components/OperatorPanel';
 import { CloseBookButton, OpenBookButton, PhoneBookPage } from '@/components/PhoneBookPage';
 import { ListingsButton, ListingsSheet } from '@/components/PhoneBookPage/ListingsSheet';
@@ -241,6 +242,10 @@ export function PhoneScene() {
             <OpenBookButton onOpen={reopenBook} buttonRef={openButton} />
           )}
           <MuteToggle />
+        </div>
+        <div className="absolute top-14 right-4 z-20 max-w-xs">
+          {/* The emergency notice is a plain safety screen, so nothing nudges there. */}
+          <SoundNudge active={state.status !== 'idle' && state.status !== 'emergency-notice'} />
         </div>
         <StaticOverlay visible={state.status === 'wrong-number'} />
         {state.status === 'emergency-notice' && <EmergencyNotice onDismiss={dismiss} />}
