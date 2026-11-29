@@ -15,7 +15,7 @@ import { createWheelPivot } from './wheelPivot';
 import { angleGap } from './__fixtures__/dial';
 import { loadSourcePhone } from './__fixtures__/loadSource';
 import { rimHeightAt } from './__fixtures__/rim';
-import { holeRadiusOf } from './goo';
+import { holeRadiusOf, worldVertices } from './goo';
 import { GOO_SHAPE } from './sceneConstants';
 
 let phone: PreparedPhone;
@@ -185,9 +185,21 @@ describe('goo while the wheel turns', () => {
     rotate(0);
   });
 
-  it('[Req 1.1] never lets a pool rise above the wheel top around its hole, at any wheel angle', () => {
+  it('[Req 1.1] lets a full pool dome slightly over the lip, but never into the finger stop, at any wheel angle', () => {
     const rotate = turn();
     const holeRadius = holeRadiusOf(phone.dial);
+    const height = (v: THREE.Vector3) => v.clone().sub(phone.dial.centre).dot(phone.dial.normal);
+    // The lowest underside of the stop over the ring of holes, which the domes pass beneath.
+    const stopUnder = (() => {
+      let lowest = Infinity;
+      phone.object.traverse((o) => {
+        if (!/Finger_Stop/.test(o.name) || !(o as THREE.Mesh).isMesh) return;
+        for (const v of worldVertices(o as THREE.Mesh))
+          if (Math.abs(radiusInDial(v, phone.dial) - phone.dial.holeR) < 0.004)
+            lowest = Math.min(lowest, height(v));
+      });
+      return lowest;
+    })();
     for (const degrees of [0, 90, 200, 330]) {
       rotate(degrees);
       phone.object.updateMatrixWorld(true);
@@ -202,7 +214,8 @@ describe('goo while the wheel turns', () => {
             .applyMatrix4(pool.matrixWorld);
           top = Math.max(top, v.sub(phone.dial.centre).dot(phone.dial.normal));
         }
-        expect(top, `wheel at ${degrees}`).toBeLessThanOrEqual(rim - GOO_SHAPE.minClearance + 1e-6);
+        expect(top, `wheel at ${degrees}`).toBeLessThanOrEqual(rim + GOO_SHAPE.fullRise.max + 1e-4);
+        expect(stopUnder - top, `stop gap at ${degrees}`).toBeGreaterThan(0.001);
       }
     }
     rotate(0);

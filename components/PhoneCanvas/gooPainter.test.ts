@@ -135,6 +135,15 @@ describe('createGooPainter', () => {
     expect((versions()[0] as number) - before).toBe(3);
   });
 
+  it('[Req 1.1] draws trail smears with a fading fill and no outline, so no contour rings appear', () => {
+    const painter = createGooPainter(phone, { createCanvas, now: () => now });
+    calls.length = 0;
+    painter.beginDrag('5');
+    for (let turn = 2; turn <= 40; turn += 2) painter.dragTo(turn);
+    painter.endDrag();
+    expect(calls).toContain('fill');
+    expect(calls).not.toContain('stroke');
+  });
   it('[Req 1.1] stops adding goo once the trail is at its cap, so the plate is never covered', () => {
     const painter = createGooPainter(phone, { createCanvas, now: () => now });
     for (let i = 0; i < 20; i++) {

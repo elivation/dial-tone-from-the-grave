@@ -62,26 +62,36 @@ describe('buildPool', () => {
     expect(highest).toBeGreaterThan(top * 0.97);
   });
 
-  it('has a wet meniscus: the surface climbs where it meets the wall, so the middle is lower', () => {
-    const middle = vertices[0] as THREE.Vector3;
-    const edge = surface.filter((v) => Math.hypot(v.x, v.z) > radius * 0.85);
-    const halfway = surface.filter((v) => {
-      const r = Math.hypot(v.x, v.z);
-      return r > radius * 0.3 && r < radius * 0.45;
-    });
-    const mean = (vs: THREE.Vector3[]) => vs.reduce((a, v) => a + v.y, 0) / vs.length;
-    expect(mean(edge)).toBeGreaterThan(mean(halfway) + 0.0001);
-    expect(mean(halfway)).toBeGreaterThan(middle.y - 0.0001);
+  it('[Req 1.1] is a dome: the crown stands well above the edge, and the height falls steadily to the wall', () => {
+    const { heightAt, outline } = poolSurface({ radius, top, seed: 7 });
+    const edge = heightAt(outline(0) * 0.999, 0);
+    expect(edge).toBeLessThan(top * 0.45);
+    const crown = Math.max(...surface.map((v) => v.y));
+    expect(crown - edge).toBeGreaterThan(top * 0.5);
+    // Along any ray from the middle the height only ever falls, give or take the unevenness.
+    for (const theta of [0.4, 1.9, 3.3, 5.1]) {
+      const heights = Array.from({ length: 12 }, (_, i) =>
+        heightAt(
+          Math.cos(theta) * outline(theta) * (i / 12),
+          Math.sin(theta) * outline(theta) * (i / 12),
+        ),
+      );
+      const outer = heights.slice(6);
+      for (let i = 1; i < outer.length; i++)
+        expect(outer[i] as number).toBeLessThanOrEqual((outer[i - 1] as number) + top * 0.02);
+    }
   });
-
-  it('has a gentle, uneven surface, not a flat disc', () => {
+  it('[Req 1.1] has no flat top: heights near the crown differ by more than a rounding error', () => {
     const inner = surface.filter((v) => Math.hypot(v.x, v.z) < radius * 0.5);
     const heights = inner.map((v) => v.y);
-    const spread = Math.max(...heights) - Math.min(...heights);
-    expect(spread).toBeGreaterThan(0.00001);
-    expect(spread).toBeLessThan(0.0002);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(top * 0.1);
   });
-
+  it('[Req 1.1] sags to one side: the crown is off the middle, towards the way it leans', () => {
+    const { sag } = poolSurface({ radius, top, seed: 7 });
+    const crown = surface.reduce((a, b) => (b.y > a.y ? b : a));
+    expect(Math.hypot(crown.x, crown.z)).toBeGreaterThan(radius * 0.05);
+    expect(Math.cos(Math.atan2(crown.z, crown.x) - sag)).toBeGreaterThan(0);
+  });
   it('stands on the floor of the hole with a wall all round', () => {
     expect(floorRing.length).toBeGreaterThan(20);
   });
@@ -334,5 +344,22 @@ describe('buildSpecks', () => {
     const half = vertices.length / 2;
     const second = vertices.slice(half).map((v) => v.x - 0.01);
     expect(Math.max(...second)).toBeGreaterThan(-Math.min(...second) * 1.5);
+  });
+});
+
+describe('buildRibbon squareness', () => {
+  const path = Array.from({ length: 6 }, (_, i) => ({
+    point: new THREE.Vector3(i * 0.002, 0, 0),
+    normal: new THREE.Vector3(0, 1, 0),
+  }));
+  const across = (squareness: number) => {
+    const vs = verticesOf(
+      buildRibbon({ path, widthAt: () => 0.004, heightAt: () => 0.0001, seed: 1, squareness }),
+    );
+    // Ring 2, a quarter of the way in from the edge.
+    return (vs[2 * 9 + 2] as THREE.Vector3).y;
+  };
+  it('[Req 1.1] a flatter cross-section is thicker towards the edges than a round one', () => {
+    expect(across(6)).toBeGreaterThan(across(2));
   });
 });

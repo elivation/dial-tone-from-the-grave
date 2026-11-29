@@ -2,16 +2,8 @@ import * as THREE from 'three';
 import type { DialGeometry } from './dialGeometry';
 import { angleInDial, downhillOf, radiusInDial } from './dialSpace';
 import { colourGoo, slimeMaterial, worldVertices } from './goo';
-import {
-  buildBlob,
-  buildRibbon,
-  buildSpecks,
-  buildStain,
-  RIBBON_ACROSS,
-  type Speck,
-} from './gooShapes';
+import { buildBlob, buildRibbon, buildStain, RIBBON_ACROSS } from './gooShapes';
 import { fbm, seededRandom } from './noise';
-import { GOO_SHAPE } from './sceneConstants';
 
 export type BodyGooInput = {
   dial: DialGeometry;
@@ -75,7 +67,7 @@ export function addBodyGoo({ dial, object, wheel, stop, group }: BodyGooInput): 
   };
   const add = (mesh: THREE.Mesh, name: string) => {
     mesh.name = name;
-    mesh.castShadow = name !== 'goo-specks';
+    mesh.castShadow = true;
     mesh.receiveShadow = true;
     group.add(mesh);
     return mesh;
@@ -125,40 +117,6 @@ export function addBodyGoo({ dial, object, wheel, stop, group }: BodyGooInput): 
     radiusInDial(v, dial) < radiusInDial(best, dial) ? v : best,
   );
   stopGlob(tip.clone(), 0.0006, 1.2, 611);
-
-  // Fine splatter on the body and the number ring round the dial.
-  const spots: Speck[] = [];
-  for (let tries = 0; spots.length < GOO_SHAPE.specks && tries < GOO_SHAPE.specks * 6; tries++) {
-    const degrees = random() * 360;
-    const r = radius * lerp(1.06, 2.1, Math.sqrt(random()));
-    const t = THREE.MathUtils.degToRad(degrees);
-    const above = centre
-      .clone()
-      .addScaledVector(uAx, Math.cos(t) * r)
-      .addScaledVector(rAx, Math.sin(t) * r)
-      .addScaledVector(normal, 0.08);
-    raycaster.set(above, into);
-    const hit = raycaster
-      .intersectObject(object, true)
-      .find((h) => !/^goo/.test(h.object.name) && !/^goo/.test(h.object.parent?.name ?? ''));
-    if (!hit || !/Main_Body|Number_Plate/.test(hit.object.name)) continue;
-    if (radiusInDial(hit.point, dial) < radius * 1.06) continue;
-    const n = faceNormal(hit);
-    if (n.dot(above.clone().sub(hit.point)) < 0) n.negate();
-    const away = hit.point.clone().sub(centre);
-    spots.push({
-      point: hit.point.clone().addScaledVector(n, 0.00001),
-      normal: n,
-      radius: 0.00012 + 0.0007 * Math.pow(random(), 2.5),
-      tail: random() < 0.4 ? away.addScaledVector(n, -away.dot(n)).normalize() : null,
-    });
-  }
-  const speckAge = spots.map(() => lerp(0.3, 1, random()));
-  const specks = buildSpecks({ spots, seed: 9 });
-  // Each speck is 21 vertices. Most have dried, a few are still wet.
-  colourGoo(specks, (t, i) => Math.min(1, (speckAge[Math.floor(i / 21)] ?? 1) + 0.3 * (1 - t)));
-  const speckMesh = add(new THREE.Mesh(specks, material), 'goo-specks');
-  speckMesh.userData['count'] = spots.length;
 
   // The run: from the bottom edge of the dial, straight down the front of the phone under gravity.
   const surfaces = bodySurfaces(object);
@@ -216,12 +174,12 @@ export function addBodyGoo({ dial, object, wheel, stop, group }: BodyGooInput): 
     (0.9 + 0.2 * fbm(s * 7, 3.1, 3)) *
     (1 + 0.7 * gather(s)) *
     Math.min(1, 0.5 + s * 6);
-  const heightAt = (s: number) => 0.00014 * (1 + 0.8 * gather(s)) * Math.min(1, 0.45 + s * 5);
-  const ribbon = buildRibbon({ path, widthAt, heightAt, seed: 31, drape });
+  const heightAt = (s: number) => 0.00005 * (1 + 0.8 * gather(s)) * Math.min(1, 0.45 + s * 5);
+  const ribbon = buildRibbon({ path, widthAt, heightAt, seed: 31, squareness: 6, drape });
   // Fresh down the middle, crusted dark along both edges, however thin the run is there.
   const acrossOf = (index: number) =>
     Math.abs(((index % (RIBBON_ACROSS + 1)) / RIBBON_ACROSS) * 2 - 1);
-  colourGoo(ribbon, (_, index) => 0.12 + 0.85 * acrossOf(index) ** 2);
+  colourGoo(ribbon, (_, index) => 0.08 + 0.85 * acrossOf(index) ** 8);
   const run = add(new THREE.Mesh(ribbon, material), 'goo-run');
   run.userData['part'] = 'ribbon';
   run.userData['path'] = path.map((p) => p.point.clone());
@@ -248,10 +206,11 @@ export function addBodyGoo({ dial, object, wheel, stop, group }: BodyGooInput): 
     const sheet = buildRibbon({
       path: hang,
       widthAt: curtainWidth,
-      heightAt: (s) => 0.00026 + 0.0001 * s,
+      heightAt: (s) => 0.0001 + 0.00004 * s,
       seed: 37,
+      squareness: 6,
     });
-    colourGoo(sheet, (_, index) => 0.1 + 0.85 * acrossOf(index) ** 2);
+    colourGoo(sheet, (_, index) => 0.08 + 0.85 * acrossOf(index) ** 8);
     const curtain = add(new THREE.Mesh(sheet, material), 'goo-run');
     curtain.userData['part'] = 'curtain';
     curtain.userData['widths'] = hang.map((_, i) => curtainWidth(i / (hang.length - 1)));

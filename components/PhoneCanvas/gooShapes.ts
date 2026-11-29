@@ -23,11 +23,6 @@ export function edgeNoise(theta: number, seed: number, roughness = 2.2): number 
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-const smooth = (a: number, b: number, x: number): number => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-
 function finish(
   geometry: THREE.BufferGeometry,
   positions: number[],
@@ -56,11 +51,11 @@ function discIndices(rings: number, segments: number): number[] {
 }
 
 const POOL_SEGMENTS = 48;
-const POOL_RINGS = 10;
-/** How far the surface climbs the wall of the hole, at most. */
-const MENISCUS = 0.00035;
-/** How uneven the surface is, at most. */
-const RIPPLE = 0.00004;
+const POOL_RINGS = 12;
+/** Where the dome meets the wall of the hole, as a share of the pool's top. */
+const EDGE_SHARE = 0.3;
+/** How far the dome leans towards the side it sags to, 0 for none. */
+const LEAN = 0.3;
 
 export type PoolShape = {
   /** Widest the pool may be: the radius of the open part of the hole. */
@@ -77,71 +72,58 @@ export type PoolSurface = {
   outline: (theta: number) => number;
   /** Height of the surface above the floor at a point inside the pool, in the pool's own frame. */
   heightAt: (x: number, z: number) => number;
+  /** Where the dome sags to, as an angle in the pool's own x-z plane. */
+  sag: number;
 };
 
-/** The lumps never stand taller than this share of the meniscus, so the wall stays the highest point. */
-const LUMP_SHARE = 0.4;
-const LUMPS = 4;
-
 /**
- * The top of the liquid in a hole: low and lumpy in the middle, climbing where it meets the wall.
- * Every point is at or below `top`.
+ * The top of the liquid in a hole: a soft rounded dome of jelly. It meets the wall at about a
+ * third of its height, rises to a rounded crown and leans to one side, the way a heavy drop sags.
+ * The outline wobbles and the crown is a little uneven. Every point is at or below `top`.
  */
 export function poolSurface({ radius, top, seed }: PoolShape): PoolSurface {
   const random = seededRandom(seed);
-  const phase = Array.from({ length: 5 }, () => random() * TAU);
+  const phase = Array.from({ length: 6 }, () => random() * TAU);
   const at = (i: number) => phase[i] ?? 0;
+  const sag = random() * TAU;
   const outline = (theta: number) =>
     radius *
-    // Liquid fills out to the wall of the hole, so the outline only wobbles a little inside it.
-    (0.95 +
-      0.015 * Math.sin(2 * theta + at(0)) +
-      0.008 * Math.sin(3 * theta + at(1)) +
-      0.005 * Math.sin(5 * theta + at(2)) +
-      // Fine noise, so even the edge against the wall is never a clean curve.
-      0.02 * edgeNoise(theta, seed));
-  const meniscus = Math.min(MENISCUS, top * 0.35);
-  const ripple = Math.min(RIPPLE, top * 0.1);
-  const level = top - meniscus - ripple;
-  const lumpHeight = meniscus * LUMP_SHARE;
-  const lumps = Array.from({ length: LUMPS }, () => {
-    const t = random() * TAU;
-    const r = Math.sqrt(random()) * 0.5 * radius;
-    return {
-      x: Math.cos(t) * r,
-      z: Math.sin(t) * r,
-      size: lerp(0.5, 1, random()),
-      width: lerp(0.12, 0.22, random()) * radius,
-    };
-  });
-  // Ripple in [0, ripple], so the surface never rises past `top`.
-  const unevenness = (x: number, z: number) =>
-    ripple *
-    (0.5 + 0.25 * Math.sin((7 * x) / radius + at(3)) + 0.25 * Math.sin((5 * z) / radius + at(4)));
-  const lumpsAt = (x: number, z: number) => {
-    let sum = 0;
-    for (const l of lumps)
-      sum += l.size * Math.exp(-(((x - l.x) ** 2 + (z - l.z) ** 2) / (l.width * l.width)));
-    return lumpHeight * Math.min(1, sum);
+    (0.9 +
+      0.03 * Math.sin(2 * theta + at(0)) +
+      0.02 * Math.sin(3 * theta + at(1)) +
+      0.01 * Math.sin(5 * theta + at(2)) +
+      0.03 * edgeNoise(theta, seed, 2.6));
+  const edge = top * EDGE_SHARE;
+  const raw = (x: number, z: number) => {
+    const rho = Math.min(1, Math.hypot(x, z) / outline(Math.atan2(z, x)));
+    // Round crown, steepening to the wall without a step or a flat top.
+    const dome = (1 - rho ** 2.2) ** 0.7;
+    const side = (x * Math.cos(sag) + z * Math.sin(sag)) / radius;
+    const lean = 1 - (LEAN * (1 - Math.max(-1, Math.min(1, side)))) / 2;
+    const uneven =
+      1 + 0.04 * (Math.sin((4.3 * x) / radius + at(3)) + Math.sin((3.7 * z) / radius + at(4)));
+    return dome * lean * uneven;
   };
-  const heightAt = (x: number, z: number) => {
-    const theta = Math.atan2(z, x);
-    const rho = Math.min(1, Math.hypot(x, z) / outline(theta));
-    // Concave at the edge: flat until about half way out, then curving up the wall.
-    const climb = meniscus * smooth(0.5, 1, rho) ** 1.5;
-    // Lumps settle in the middle and flatten out before the wall.
-    const lumped = lumpsAt(x, z) * (1 - smooth(0.5, 0.8, rho));
-    return level + climb + unevenness(x, z) + lumped;
-  };
-  return { outline, heightAt };
+  // The crown's height, found on a grid, so the highest point lands on `top` whatever the lean.
+  let peak = 0;
+  for (let i = 0; i < 24; i++) {
+    for (let j = 0; j < 12; j++) {
+      const theta = (i / 24) * TAU;
+      const reach = (j / 11) * 0.9 * outline(theta);
+      peak = Math.max(peak, raw(Math.cos(theta) * reach, Math.sin(theta) * reach));
+    }
+  }
+  const heightAt = (x: number, z: number) =>
+    Math.min(top, edge + ((top - edge) * raw(x, z)) / peak);
+  return { outline, heightAt, sag };
 }
 
 const BUBBLE_RINGS = 4;
 const BUBBLE_SEGMENTS = 12;
 
 /**
- * Liquid standing in a hole, filling it out to the wall. The surface is a wet meniscus: low,
- * lumpy and uneven in the middle, climbing where it meets the wall. A wall runs from the edge of
+ * Liquid standing in a hole, filling it out to the wall. The surface is a domed jelly, highest
+ * in the middle and leaning to one side. A wall runs from the edge of
  * the surface down to the floor, hidden by the hole round it. A few pools carry small bubbles,
  * listed in `userData.bubbles`.
  */
@@ -151,7 +133,8 @@ export function buildPool(shape: PoolShape): THREE.BufferGeometry {
   const positions: number[] = [0, heightAt(0, 0), 0];
   const thickness: number[] = [1];
   for (let r = 1; r <= POOL_RINGS; r++) {
-    const rho = r / POOL_RINGS;
+    // Rings crowd towards the wall, where the dome curves most.
+    const rho = 1 - (1 - r / POOL_RINGS) ** 1.6;
     for (let s = 0; s < POOL_SEGMENTS; s++) {
       const theta = (s / POOL_SEGMENTS) * TAU;
       const reach = rho * outline(theta);
@@ -406,6 +389,8 @@ export type RibbonShape = {
   widthAt: (s: number) => number;
   heightAt: (s: number) => number;
   seed: number;
+  /** How square the cross-section is: 2 is a round bead, higher is a flatter sheet with rounded edges. */
+  squareness?: number;
   /**
    * Moves a point onto the real surface under it, along `normal`. Each point across the ribbon is
    * draped, so it follows the surface where it curves sideways. Null leaves the point as it is.
@@ -419,6 +404,7 @@ export function buildRibbon({
   widthAt,
   heightAt,
   seed,
+  squareness = 2,
   drape,
 }: RibbonShape): THREE.BufferGeometry {
   const positions: number[] = [];
@@ -440,7 +426,7 @@ export function buildRibbon({
       const across = u < 0 ? u * left : u * right;
       const h =
         heightAt(s) *
-        Math.sqrt(Math.max(0, 1 - u * u)) *
+        Math.sqrt(Math.max(0, 1 - Math.abs(u) ** squareness)) *
         (0.9 + 0.25 * fbm(s * 14, u * 3 + seed, 2));
       const flat = point.clone().addScaledVector(side, across);
       const base = (drape ? drape(flat, normal) : null) ?? flat;

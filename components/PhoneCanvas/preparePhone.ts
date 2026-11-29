@@ -3,6 +3,7 @@ import { computeDialGeometry, type DialGeometry } from './dialGeometry';
 import { addDust } from './dust';
 import { buildGoo, holeOpenings, worldVertices, type HoleOpening } from './goo';
 import { addBodyGoo } from './gooBody';
+import { addDrops } from './gooDrops';
 import {
   planPlatePrints,
   planWheelFilm,
@@ -155,6 +156,7 @@ export function preparePhone(source: THREE.Object3D): PreparedPhone {
     seed: 5,
   });
   addSpills({ dial, wheel, group: goo, material, openings, film, poolTops, poolRadii });
+  addDrops({ dial, wheel, group: goo, material, openings, cardRadius });
   const prints = planPlatePrints({ dialRadius: dial.radius, plateRadius, cardRadius, seed: 8 });
 
   // attach keeps each group where it is in the world. The wheel goo then turns with the wheel, the body goo stays put.

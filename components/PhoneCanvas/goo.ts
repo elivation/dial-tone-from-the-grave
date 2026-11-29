@@ -309,8 +309,9 @@ export function buildGoo({ dial, wheel, plate, card }: GooInput): GooPieces {
     let top: number;
     if (rank < GOO_SHAPE.fullHoles) {
       fullHoles.push(hole.index);
-      const gap = lerp(GOO_SHAPE.fullGap.min + RIM_MARGIN, GOO_SHAPE.fullGap.max, random());
-      top = hole.rim - gap - floorHeight;
+      // Domed: the crown stands above the lip, and the stop is well over a millimetre higher.
+      const rise = lerp(GOO_SHAPE.fullRise.min, GOO_SHAPE.fullRise.max, random());
+      top = hole.rim + RIM_MARGIN + rise - floorHeight;
     } else if (rank < GOO_SHAPE.fullHoles + GOO_SHAPE.filmHoles) {
       top = lerp(GOO_SHAPE.film.min, GOO_SHAPE.film.max, random()) + POOL_SINK;
     } else {
@@ -318,7 +319,7 @@ export function buildGoo({ dial, wheel, plate, card }: GooInput): GooPieces {
     }
     const shape = {
       radius: hole.poolRadius,
-      top: Math.min(top, highest),
+      top: rank < GOO_SHAPE.fullHoles ? top : Math.min(top, highest),
       seed: 100 + hole.index,
       bubbles: bubblesFor(kind, dirt),
     };

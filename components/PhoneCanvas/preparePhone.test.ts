@@ -139,16 +139,24 @@ describe('slime on the real dial', () => {
     return Math.max(...worldVertices(card).map((v) => radiusInDial(v, phone.dial)));
   };
 
-  it('[Req 1.1] keeps the top of every pool at least 0.3 mm below the wheel top around its hole', () => {
+  it('[Req 1.1] domes the full pools slightly over the lip and keeps the rest 0.3 mm below it', () => {
+    let over = 0;
     for (const pool of pools()) {
       const rim = rimHeightAt(phone, originOf(pool), holeRadius());
       const top = Math.max(...worldVertices(pool).map(height));
-      expect(top, `hole ${pool.userData['hole']}`).toBeLessThanOrEqual(
-        rim - GOO_SHAPE.minClearance + 1e-6,
-      );
+      if (top > rim) {
+        over++;
+        expect(top, `hole ${pool.userData['hole']}`).toBeLessThanOrEqual(
+          rim + GOO_SHAPE.fullRise.max + 1e-4,
+        );
+      } else {
+        expect(top, `hole ${pool.userData['hole']}`).toBeLessThanOrEqual(
+          rim - GOO_SHAPE.minClearance + 1e-6,
+        );
+      }
     }
+    expect(over).toBe(GOO_SHAPE.fullHoles);
   });
-
   it('[Req 1.1] keeps every pool inside its hole: nothing pokes into the wheel', () => {
     const { dial } = phone;
     for (const pool of pools()) {
@@ -161,14 +169,14 @@ describe('slime on the real dial', () => {
     }
   });
 
-  it('[Req 1.1] fills the fullest holes to about 80 percent, 0.3 to 1 mm below the rim, and leaves some as a film', () => {
+  it('[Req 1.1] fills the fullest holes to about 80 percent, up to 0.3 mm over the rim, and leaves some as a film', () => {
     const gaps = pools().map((pool) => {
       const rim = rimHeightAt(phone, originOf(pool), holeRadius());
       const top = Math.max(...worldVertices(pool).map(height));
       const floor = height(originOf(pool));
       return { gap: rim - top, depth: top - floor, hole: rim - floor };
     });
-    const full = gaps.filter((g) => g.gap <= GOO_SHAPE.fullGap.max + 1e-6);
+    const full = gaps.filter((g) => g.gap <= 0);
     expect(full.length).toBeGreaterThanOrEqual(2);
     for (const g of full) expect(g.depth / g.hole).toBeGreaterThan(0.7);
     const films = gaps.filter((g) => g.depth < 0.0005);
@@ -194,19 +202,14 @@ describe('slime on the real dial', () => {
       return [...found].sort();
     };
     expect(names(phone.goo)).toEqual([
+      'goo-drops',
       'goo-glob',
       'goo-grime',
       'goo-pool',
       'goo-spill',
       'goo-strand',
     ]);
-    expect(names(phone.bodyGoo)).toEqual([
-      'goo-puddle',
-      'goo-run',
-      'goo-specks',
-      'goo-stain',
-      'goo-stop',
-    ]);
+    expect(names(phone.bodyGoo)).toEqual(['goo-puddle', 'goo-run', 'goo-stain', 'goo-stop']);
   });
 
   it('[Req 1.1] leaves 5 to 7 leak stains', () => {
@@ -371,13 +374,26 @@ describe('horror goo on the real phone', () => {
     }
   });
 
-  it('[Req 1.1] spatters fine specks on the body round the dial, never on the wheel', () => {
-    const [specks] = named(phone.bodyGoo, 'goo-specks');
-    expect(specks).toBeDefined();
-    const count = (specks as THREE.Mesh).userData['count'] as number;
-    expect(count).toBeGreaterThanOrEqual(150);
-    for (const v of worldVertices(specks as THREE.Mesh)) {
-      expect(radiusInDial(v, phone.dial)).toBeGreaterThan(phone.dial.radius * 1.03);
+  it('[Req 1.1] leaves about 40 small drops, on the wheel face beside the finger holes only', () => {
+    const [drops] = named(phone.goo, 'goo-drops');
+    expect(drops).toBeDefined();
+    expect(named(phone.bodyGoo, 'goo-specks')).toHaveLength(0);
+    const count = (drops as THREE.Mesh).userData['count'] as number;
+    // 200 specks scattered over the phone, cut by 80 percent.
+    expect(count).toBeGreaterThanOrEqual(30);
+    expect(count).toBeLessThanOrEqual(GOO_SHAPE.specks);
+    const openings = holeOpenings(phone.dial);
+    const inDial = (v: THREE.Vector3) => ({
+      x: v.clone().sub(phone.dial.centre).dot(phone.dial.uAx),
+      y: v.clone().sub(phone.dial.centre).dot(phone.dial.rAx),
+    });
+    for (const v of worldVertices(drops as THREE.Mesh)) {
+      const p = inDial(v);
+      const nearest = Math.min(...openings.map((o) => Math.hypot(p.x - o.x, p.y - o.y) / o.radius));
+      // Out of the pools, and never more than a few hole radii from one.
+      expect(nearest).toBeGreaterThan(1.05);
+      expect(nearest).toBeLessThan(2.8);
+      expect(radiusInDial(v, phone.dial)).toBeLessThan(phone.dial.radius);
     }
   });
 

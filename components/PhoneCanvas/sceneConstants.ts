@@ -50,8 +50,8 @@ export const GOO = {
 export const GOO_SHAPE = {
   /** No pool comes closer than this to the lowest point of the wheel's top surface round its hole. */
   minClearance: 0.0003,
-  /** The fullest holes stand this far below the rim, about 80 percent of the hole's depth. */
-  fullGap: { min: 0.0003, max: 0.0008 },
+  /** The fullest holes bulge this far above the lip as a dome, so the jelly overflows it. */
+  fullRise: { min: 0.00005, max: 0.0003 },
   /** How many holes are that full. */
   fullHoles: 3,
   /** How many holes hold only a film on the floor, and how high that film stands. */
@@ -65,8 +65,8 @@ export const GOO_SHAPE = {
   stainSize: { min: 0.0012, max: 0.0022 },
   /** Globs left on the webs of wheel between holes. */
   globs: 3,
-  /** Fine splatter on the body round the dial. */
-  specks: 200,
+  /** Small drops of splatter, near the finger holes only. */
+  specks: 40,
 } as const;
 
 /** The phone book on the desk: where it lies, how far it is turned, and how much smaller than the 0.21 m pages of the reference. */

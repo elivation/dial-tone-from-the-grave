@@ -3,7 +3,7 @@ import { seededRandom } from './noise';
 
 /**
  * Slime painted onto surfaces rather than built as meshes: overflow smears and finger streaks on
- * the wheel's top face, fingerprints on the number ring, and the trails a dragged hole leaves on
+ * the wheel's top face, finger smudges on the number ring, and the trails a dragged hole leaves on
  * the plate. Everything here is a plan in dial space. `gooPainter.ts` draws it onto canvases.
  *
  * Dial space is the plane of the dial, centred on its axis, in metres: x towards 12 o'clock and
@@ -37,13 +37,13 @@ export type DecalSpace = { extent: number; size: number };
 
 /** How far past its size the noise may push a painted shape. The painter keeps to this. */
 export const STROKE_REACH = 1.3;
-/** Prints are ellipses of ridges inside their size, with a little smudge. */
+/** Plate smudges are soft smears inside their size, drawn out a little along the drag. */
 export const PRINT_REACH = 1.15;
 /**
  * Nothing is painted closer to the card than this. The wheel's face stands above the card, so
  * from the camera paint less than this far out lands on the card's rim.
  */
-const CARD_MARGIN = 0.0025;
+export const CARD_MARGIN = 0.0025;
 
 const TAU = Math.PI * 2;
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -141,7 +141,7 @@ export function planWheelFilm({
         size,
         // Drawn out along the rim, give or take.
         angle: dir + Math.PI / 2 + (random() - 0.5) * 1.2,
-        stretch: lerp(1.3, 2.4, random()),
+        stretch: lerp(1.2, 1.8, random()),
         alpha: lerp(0.75, 0.95, random()),
         // Mostly fresh, so it catches the light on the black glass. Some has dried.
         wet: random() < 0.75 ? lerp(0.75, 1, random()) : lerp(0.1, 0.35, random()),
@@ -154,18 +154,17 @@ export function planWheelFilm({
   }
 
   const streakHoles: number[] = [];
-  fullHoles.forEach((hole, n) => {
+  fullHoles.forEach((hole) => {
     const opening = openings[hole] as HoleOpening;
     const r0 = Math.hypot(opening.x, opening.y);
     const a0 = ((((Math.atan2(opening.y, opening.x) * 180) / Math.PI) % 360) + 360) % 360;
-    // Most fingers drag round the outside of the ring, one round the inside near the card.
-    const inside = n === 1;
-    const band = inside ? cardRadius + CARD_MARGIN + 0.0011 : dialRadius * 0.95;
-    const start = r0 + (inside ? -1 : 1) * opening.radius * 0.85;
+    // Fingers drag round the outside of the ring. A streak hugging the card would read as a wire.
+    const band = dialRadius * 0.95;
+    const start = r0 + opening.radius * 0.85;
     const span = lerp(20, 36, random());
     const ridges = 5 + Math.floor(random() * 3);
     for (let k = 0; k < ridges; k++) {
-      const offset = (k - (ridges - 1) / 2) * 0.00034 * (inside ? -1 : 1);
+      const offset = (k - (ridges - 1) / 2) * 0.00034;
       const points: DialPoint[] = [];
       for (let i = 0; i <= 24; i++) {
         const t = i / 24;

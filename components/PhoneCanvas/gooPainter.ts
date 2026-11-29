@@ -25,6 +25,7 @@ const UPLOAD_MS = 50;
 /** How raised painted goo looks to the light, in metres at full height. */
 const BUMP = { film: 0.00025, plate: 0.0002 };
 
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const fresh = new THREE.Color(GOO.thickColour);
 const thin = new THREE.Color(GOO.thinColour);
 const crust = new THREE.Color(GOO.crustColour);
@@ -141,6 +142,50 @@ function drawBlob(
   paint.globalAlpha = 1;
 }
 
+/**
+ * A thin, wet smear: an irregular outline filled with goo that is densest in the middle and fades
+ * to nothing at the edge. No rim and no inner contour, so it never reads as a disc or a ring.
+ */
+function drawSmear(
+  layer: Layer,
+  at: DialPoint,
+  size: number,
+  stretch: number,
+  angle: number,
+  alpha: number,
+  wet: number,
+  seed: number,
+  lift = 0,
+) {
+  const { paint, surface, space } = layer;
+  const c = toCanvas(at, space);
+  const r = size * scaleOf(space);
+  const reach = r * stretch * 1.3;
+  const body = gooCss(wet, lift);
+  const fade = paint.createRadialGradient(c.x, c.y, 0, c.x, c.y, reach);
+  fade.addColorStop(0, rgba(body, 0.9));
+  fade.addColorStop(0.45, rgba(body, 0.5));
+  fade.addColorStop(1, rgba(body, 0));
+  outline(paint, c, r * stretch, r * 0.7, angle, seed);
+  paint.globalAlpha = alpha;
+  paint.fillStyle = fade;
+  paint.fill();
+  // Only a low, wet sheen on the surface data, so the smear is glossy but barely raised.
+  const sheen = surface.createRadialGradient(c.x, c.y, 0, c.x, c.y, reach);
+  sheen.addColorStop(0, rgba(surfaceCss(0.18, wet), 1));
+  sheen.addColorStop(1, rgba(surfaceCss(0, wet), 1));
+  outline(surface, c, r * stretch, r * 0.7, angle, seed);
+  surface.globalAlpha = 1;
+  surface.fillStyle = sheen;
+  surface.fill();
+  paint.globalAlpha = 1;
+}
+
+/** Turns `rgb(r,g,b)` into `rgba(r,g,b,a)`. */
+function rgba(rgb: string, a: number): string {
+  return rgb.replace('rgb(', 'rgba(').replace(')', `,${a})`);
+}
+
 function drawStreak(layer: Layer, stroke: Extract<Stroke, { kind: 'streak' }>) {
   const { paint, surface, space } = layer;
   const scale = scaleOf(space);
@@ -180,54 +225,27 @@ function drawStreak(layer: Layer, stroke: Extract<Stroke, { kind: 'streak' }>) {
   paint.globalAlpha = 1;
 }
 
-/** A smudged fingerprint: whorls of fine ridges in dried goo, dragged a little to one side. */
+/**
+ * A thumb wiped across the plate: three overlapping, low smears drawn out along the drag. Each
+ * fades to nothing at its edge. No ridges, so there are no rings to read as contours.
+ */
 function drawPrint(layer: Layer, stroke: Extract<Stroke, { kind: 'print' }>) {
-  const { paint, surface, space } = layer;
-  const scale = scaleOf(space);
-  const c = toCanvas(stroke.at, space);
-  const rx = stroke.size * 0.78 * scale;
-  const ry = stroke.size * scale;
   const random = seededRandom(stroke.seed);
-  const ridges = 13;
-  const drag = {
-    x: Math.cos(stroke.angle) * 0.0007 * scale,
-    y: Math.sin(stroke.angle) * 0.0007 * scale,
-  };
-  // A faint film of goo the pad left, under the ridges.
-  outline(paint, c, rx, ry, stroke.angle, stroke.seed);
-  paint.globalAlpha = stroke.alpha * 0.6;
-  paint.fillStyle = gooCss(0.7);
-  paint.fill();
-  outline(surface, c, rx, ry, stroke.angle, stroke.seed);
-  surface.globalAlpha = 1;
-  // Still tacky, so the candle catches it.
-  surface.fillStyle = surfaceCss(0.25, 0.75);
-  surface.fill();
-  for (const [pass, strength] of [
-    [0, 1],
-    [1, 0.4],
-  ] as const) {
-    const shift = { x: c.x + drag.x * pass, y: c.y + drag.y * pass };
-    for (let k = 1; k <= ridges; k++) {
-      const f = k / ridges;
-      // The whorl's centre sits off-centre, low on the pad, as on a real fingertip.
-      const offset = (1 - f) * 0.25;
-      const centre = { x: shift.x + rx * offset * 0.3, y: shift.y + ry * offset };
-      paint.globalAlpha = stroke.alpha * strength * (0.5 + 0.5 * random()) * (1 - 0.35 * f);
-      paint.strokeStyle = gooCss(0.85, 0.1);
-      paint.lineWidth = Math.max(1, 0.00026 * scale);
-      outline(paint, centre, rx * f, ry * f, stroke.angle, stroke.seed + k);
-      paint.stroke();
-      if (pass === 0) {
-        surface.globalAlpha = 1;
-        surface.strokeStyle = surfaceCss(0.55, 0.85);
-        surface.lineWidth = Math.max(0.8, 0.00016 * scale);
-        outline(surface, centre, rx * f, ry * f, stroke.angle, stroke.seed + k);
-        surface.stroke();
-      }
-    }
+  const along = { x: Math.cos(stroke.angle), y: Math.sin(stroke.angle) };
+  for (let k = 0; k < 3; k++) {
+    const shift = (k - 1) * stroke.size * 0.7;
+    drawSmear(
+      layer,
+      { x: stroke.at.x + along.x * shift, y: stroke.at.y + along.y * shift },
+      stroke.size * lerp(0.4, 0.6, random()),
+      lerp(1.3, 1.9, random()),
+      stroke.angle + (random() - 0.5) * 0.5,
+      stroke.alpha * 0.2,
+      0.85,
+      stroke.seed + k,
+      0.1,
+    );
   }
-  paint.globalAlpha = 1;
 }
 
 function drawStroke(layer: Layer, stroke: Stroke) {
@@ -245,7 +263,7 @@ function drawStroke(layer: Layer, stroke: Stroke) {
       );
       return;
     case 'dab':
-      drawBlob(
+      drawSmear(
         layer,
         stroke.at,
         stroke.size,
