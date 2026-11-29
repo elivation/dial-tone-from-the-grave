@@ -1,6 +1,7 @@
 'use client';
 import type { Ref } from 'react';
 import type { CallState } from '@/lib/callMachine';
+import { primeSpeech } from '@/lib/speak';
 import { usePrefersReducedMotion } from '@/lib/useReducedMotion';
 
 const BUTTON =
@@ -30,7 +31,10 @@ export function Handset({
         ref={buttonRef}
         type="button"
         className={ringing && !reducedMotion ? `${BUTTON} handset-shake` : BUTTON}
-        onClick={onPickUp}
+        onClick={() => {
+          primeSpeech();
+          onPickUp();
+        }}
       >
         Pick up the handset
       </button>

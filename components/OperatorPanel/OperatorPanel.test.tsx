@@ -152,6 +152,40 @@ describe('OperatorPanel', () => {
     expect(utterance.pitch).toBe(0.9);
     expect(utterance.rate).toBe(0.85);
   });
+  it('[Req 3.5] says the greeting aloud when the call connects, once', () => {
+    const { speak } = stubSpeech();
+    const { props, rerender } = setup({ transcript: reply });
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect((speak.mock.calls[0]![0] as { text: string }).text).toBe(reply[0]!.text);
+    rerender(<OperatorPanel {...props} transcript={reply} />);
+    expect(speak).toHaveBeenCalledTimes(1);
+  });
+
+  it('[Req 11.2] a listing ghost says its greeting in the listing voice', () => {
+    const { speak } = stubSpeech();
+    setup({ operatorNumber: '61019', callee: 'listing', transcript: reply });
+    const utterance = speak.mock.calls[0]![0] as { pitch: number };
+    expect(utterance.pitch).toBe(0.9);
+  });
+
+  it('[Req 3.5] does not speak a greeting while muted, and shows it as text', () => {
+    const { speak } = stubSpeech();
+    setup({ transcript: reply, audio: { isMuted: () => true, setMuted: vi.fn() } });
+    expect(speak).not.toHaveBeenCalled();
+    expect(screen.getByRole('log')).toHaveTextContent('Dead Pages');
+  });
+
+  it('[Req 3.5] speaks nothing on connect when the line opens with no greeting yet, as 1313 does', () => {
+    const { speak } = stubSpeech();
+    setup({ operatorNumber: '1313', transcript: [], streaming: true });
+    expect(speak).not.toHaveBeenCalled();
+  });
+
+  it('[Req 9.7] shows the greeting as text when speech synthesis is unavailable', () => {
+    expect(() => setup({ transcript: reply })).not.toThrow();
+    expect(screen.getByRole('log')).toHaveTextContent('Dead Pages');
+  });
+
   it('[Req 3.5] stays silent while muted, but still shows the text', () => {
     const { speak } = stubSpeech();
     const { props, rerender } = setup({

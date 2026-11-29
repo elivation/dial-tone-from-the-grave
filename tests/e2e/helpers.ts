@@ -82,8 +82,11 @@ export async function stubSpeech(page: Page) {
   });
 }
 
+/** What the phone said. The empty volume 0 utterances that prime speech on a click are not words, so they are left out. */
 export function spokenLines(page: Page) {
-  return page.evaluate(() => (window as unknown as SpyWindow).__speech.spoken);
+  return page.evaluate(() =>
+    (window as unknown as SpyWindow).__speech.spoken.filter((line) => line.trim() !== ''),
+  );
 }
 
 export function finishSpeech(page: Page) {

@@ -26,6 +26,22 @@ export function speak(text: string, config: VoiceConfig | undefined, onDone: () 
   return true;
 }
 
+/**
+ * Speaks one empty utterance at volume 0. Mobile Safari only lets speech start from a user
+ * gesture, and the ghost speaks seconds after the click, so the click must call this first.
+ */
+export function primeSpeech(): void {
+  const synth = typeof window === 'undefined' ? undefined : window.speechSynthesis;
+  if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
+  try {
+    const utterance = new SpeechSynthesisUtterance('');
+    utterance.volume = 0;
+    synth.speak(utterance);
+  } catch {
+    // No voice engine. Nothing to prime, and the text is on screen.
+  }
+}
+
 /** Stops whatever is being said. Safe where there is no speech. */
 export function stopSpeaking(): void {
   if (typeof window === 'undefined') return;

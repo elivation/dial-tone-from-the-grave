@@ -32,6 +32,24 @@ describe('MuteToggle', () => {
     expect(screen.getByRole('button', { name: 'Unmute' })).toBeInTheDocument();
   });
 
+  it('[Req 3.5] unmuting primes speech on the click, and muting does not', async () => {
+    const speak = vi.fn();
+    vi.stubGlobal('speechSynthesis', { speak, cancel: () => {}, getVoices: () => [] });
+    vi.stubGlobal(
+      'SpeechSynthesisUtterance',
+      class {
+        volume = 1;
+        constructor(public text: string) {}
+      },
+    );
+    render(<MuteToggle audio={fakeEngine(true)} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Unmute' }));
+    expect(speak).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Mute' }));
+    expect(speak).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
   it('[Req 8.7] shows the choice remembered for the session', () => {
     render(<MuteToggle audio={fakeEngine(false)} />);
     expect(screen.getByRole('button', { name: 'Mute' })).toBeInTheDocument();

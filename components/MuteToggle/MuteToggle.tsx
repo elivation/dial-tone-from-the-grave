@@ -1,6 +1,7 @@
 'use client';
 import { useState, useSyncExternalStore } from 'react';
 import { getAudioEngine, type AudioEngine } from '@/lib/audio';
+import { primeSpeech } from '@/lib/speak';
 
 export type MuteControl = Pick<AudioEngine, 'isMuted' | 'setMuted'>;
 
@@ -15,6 +16,7 @@ export function MuteToggle({ audio }: { audio?: MuteControl }) {
   const [chosen, setChosen] = useState<boolean | null>(null);
   const muted = chosen ?? remembered;
   const toggle = () => {
+    if (muted) primeSpeech();
     engine().setMuted(!muted);
     setChosen(!muted);
   };

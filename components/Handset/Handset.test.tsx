@@ -32,6 +32,23 @@ describe('Handset', () => {
     expect(onPickUp).toHaveBeenCalledTimes(1);
   });
 
+  it('[Req 3.5] pressing Pick up primes speech on the click, for mobile browsers that need a gesture', async () => {
+    const speak = vi.fn();
+    vi.stubGlobal('speechSynthesis', { speak, cancel: () => {}, getVoices: () => [] });
+    vi.stubGlobal(
+      'SpeechSynthesisUtterance',
+      class {
+        volume = 1;
+        constructor(public text: string) {}
+      },
+    );
+    render(<Handset state={{ status: 'idle' }} onPickUp={() => {}} onHangUp={() => {}} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Pick up the handset' }));
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak.mock.calls[0]![0]).toMatchObject({ text: '', volume: 0 });
+    vi.unstubAllGlobals();
+  });
+
   it('[Req 2.7] offers to hang up from every state except idle, and calls back when pressed', async () => {
     for (const state of states) {
       const onHangUp = vi.fn();

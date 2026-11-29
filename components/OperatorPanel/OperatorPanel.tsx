@@ -59,11 +59,26 @@ export function OperatorPanel({
   const wasStreaming = useRef(streaming);
   const replyId = useRef(0);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const latest = useRef({ transcript, voiceConfig, audio, closing, onClosed });
+  const latest = useRef({ transcript, voiceConfig, audio, closing, onClosed, streaming });
 
   useEffect(() => {
-    latest.current = { transcript, voiceConfig, audio, closing, onClosed };
+    latest.current = { transcript, voiceConfig, audio, closing, onClosed, streaming };
   });
+
+  // The ghost answers out loud. The greeting is not a streamed reply, so nothing else speaks it.
+  // A line that opens by streaming, as 1313 does, has no greeting here and is read when it finishes.
+  useEffect(() => {
+    const {
+      transcript: entries,
+      voiceConfig: voice,
+      audio: control,
+      streaming: opening,
+    } = latest.current;
+    const greeting = entries[0];
+    if (opening || greeting?.speaker !== 'operator' || !greeting.text) return;
+    if ((control ?? getAudioEngine()).isMuted()) return;
+    speak(greeting.text, voice, () => {});
+  }, []);
 
   // Detected after mount so the server and first client render agree.
   useEffect(() => {
