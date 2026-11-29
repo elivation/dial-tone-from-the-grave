@@ -122,3 +122,37 @@ export function mixInto(into: Float32Array, part: Float32Array, at = 0): void {
     into[at + i] = (into[at + i] ?? 0) + (part[i] ?? 0);
   }
 }
+
+/**
+ * A bandpass whose centre moves with time. `hzAt` is given the time in seconds. The coefficients
+ * are worked out for every sample, which is slow for long sounds but fine for under a second.
+ */
+export function sweptBandpass(
+  input: Float32Array,
+  rate: number,
+  hzAt: (seconds: number) => number,
+  q: number,
+): Float32Array {
+  const out = new Float32Array(input.length);
+  let x1 = 0;
+  let x2 = 0;
+  let y1 = 0;
+  let y2 = 0;
+  for (let i = 0; i < input.length; i++) {
+    const w = (2 * Math.PI * hzAt(i / rate)) / rate;
+    const alpha = Math.sin(w) / (2 * q);
+    const a0 = 1 + alpha;
+    const x0 = input[i] ?? 0;
+    const y0 =
+      (alpha / a0) * x0 -
+      (alpha / a0) * x2 -
+      ((-2 * Math.cos(w)) / a0) * y1 -
+      ((1 - alpha) / a0) * y2;
+    out[i] = y0;
+    x2 = x1;
+    x1 = x0;
+    y2 = y1;
+    y1 = y0;
+  }
+  return out;
+}

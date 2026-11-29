@@ -104,6 +104,13 @@ function makeEngine(options: { storage?: FakeStorage | null; noAudio?: boolean }
   });
 }
 
+const reaches = (node: FakeNode, target: FakeNode, seen = new Set<FakeNode>()): boolean => {
+  if (node === target) return true;
+  if (seen.has(node)) return false;
+  seen.add(node);
+  return node.to.some((n) => n instanceof FakeNode && reaches(n, target, seen));
+};
+
 /** Each burst of a cadence: when it starts and when it is silent again, in seconds from the start. */
 const bursts = (mixer: FakeNode) => {
   const ups = mixer.gain.ramps.filter((r) => r.value > 0);
@@ -353,6 +360,48 @@ describe('AudioEngine sounds', () => {
     engine.stopStatic();
     expect(source.stopped).not.toBeNull();
     expect(lfo.stopped).not.toBeNull();
+  });
+
+  it('[Req 5.3] the book landing is one buffer source through the master gain, soft for reduced motion', () => {
+    const engine = makeEngine();
+    engine.bookLand();
+    engine.bookLand(true);
+    const [loud, soft] = ctx.of('source') as [FakeNode, FakeNode];
+    expect(loud.started).not.toBeNull();
+    expect(loud.buffer?.length).toBeGreaterThan(8000 * 0.25);
+    expect(soft.buffer).not.toBe(loud.buffer);
+    expect(reaches(loud, masterOf())).toBe(true);
+  });
+
+  it('[Req 13.2] a page turn plays one swish, and a new turn cuts the old swish short instead of stacking', () => {
+    const engine = makeEngine();
+    engine.pageTurn(1);
+    engine.pageTurn(-1);
+    const [first, second] = ctx.of('source') as [FakeNode, FakeNode];
+    expect(first.stopped).not.toBeNull();
+    expect(second.stopped).toBeNull();
+    expect(first.buffer).not.toBe(second.buffer);
+    expect(reaches(second, masterOf())).toBe(true);
+    engine.stopAll();
+    expect(second.stopped).not.toBeNull();
+  });
+
+  it('[Req 13.2] the cut fades over a few milliseconds, so it does not click', () => {
+    const engine = makeEngine();
+    engine.pageTurn(1);
+    engine.pageTurn(1);
+    const fades = ctx.of('gain').filter((g) => g.gain.ramps.some((r) => r.value === 0));
+    expect(fades).toHaveLength(1);
+    expect(fades[0]?.gain.ramps[0]?.time).toBeCloseTo(10.006, 6);
+  });
+
+  it('[Req 9.4] the quick swish and the landing tick are separate short sources', () => {
+    const engine = makeEngine();
+    engine.pageTurn(1, true);
+    engine.pageLand();
+    const [quick, tick] = ctx.of('source') as [FakeNode, FakeNode];
+    expect(quick.buffer?.length).toBeLessThan(8000 * 0.2);
+    expect(tick.buffer?.length).toBeLessThan(8000 * 0.05);
   });
 
   it('every sound goes through the master gain, so muting silences all of them', () => {

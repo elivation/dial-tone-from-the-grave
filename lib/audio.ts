@@ -2,7 +2,7 @@
  * Every sound in the game, made with the Web Audio API. No audio files.
  * See design.md "Audio Design".
  */
-import { dialClick } from './sounds';
+import { bookLand, dialClick, pageLand, pageTurn } from './sounds';
 
 /** Session storage key for the mute choice. */
 export const MUTE_KEY = 'dtftg_muted';
@@ -36,7 +36,7 @@ export type DialPulse = { last: boolean };
 
 type Cadence = ReadonlyArray<readonly [on: number, off: number]>;
 type Playing = { stop: () => void };
-type Sound = 'dialTone' | 'ring' | 'busy' | 'static';
+type Sound = 'dialTone' | 'ring' | 'busy' | 'static' | 'pageTurn';
 
 export type AudioEngineOptions = {
   /** Makes the audio context. Returns null where Web Audio does not exist. */
@@ -72,6 +72,7 @@ export class AudioEngine {
   private readonly playing = new Map<Sound, Playing>();
   private readonly muteListeners = new Set<() => void>();
   private readonly clickBuffers = new Map<string, AudioBuffer>();
+  private readonly shotBuffers = new Map<string, AudioBuffer>();
   private clickCount = 0;
   private noiseBuffer: AudioBuffer | null = null;
 
@@ -185,6 +186,49 @@ export class AudioEngine {
     source.buffer = buffer;
     source.connect(out);
     source.start();
+  }
+
+  /** The book hitting the desk. `soft` is for reduced motion, where the book appears with no drop. */
+  bookLand(soft = false): void {
+    const ready = this.ready();
+    if (ready) this.shot(ready, `bookLand${soft}`, (rate) => bookLand(rate, soft));
+  }
+
+  /**
+   * The swish of a page turning. A turn that starts while another is still sounding cuts it short,
+   * with a quick fade, instead of stacking. `quick` is the short version for a page that swaps at once.
+   */
+  pageTurn(direction: 1 | -1, quick = false): void {
+    const ready = this.ready();
+    if (!ready) return;
+    this.end('pageTurn');
+    const { ctx, out } = ready;
+    const level = ctx.createGain();
+    level.connect(out);
+    const source = this.shot({ ctx, out: level }, `pageTurn${direction}${quick}`, (rate) =>
+      pageTurn(rate, direction, quick),
+    );
+    const handle: Playing = {
+      stop: () => {
+        const now = ctx.currentTime;
+        this.safely(() => {
+          level.gain.cancelScheduledValues(now);
+          level.gain.setValueAtTime(level.gain.value, now);
+          level.gain.linearRampToValueAtTime(0, now + EDGE_SECONDS);
+          source.stop(now + EDGE_SECONDS);
+        });
+      },
+    };
+    this.playing.set('pageTurn', handle);
+    source.onended = () => {
+      if (this.playing.get('pageTurn') === handle) this.playing.delete('pageTurn');
+    };
+  }
+
+  /** The small tick when a turned page settles. */
+  pageLand(): void {
+    const ready = this.ready();
+    if (ready) this.shot(ready, 'pageLand', pageLand);
   }
 
   /** Crackling static: looping noise whose level wobbles between 0.05 and 0.4 at 7 to 12 Hz. */
@@ -315,6 +359,24 @@ export class AudioEngine {
       }
     }
     for (const osc of tones.nodes) osc.stop(t);
+  }
+
+  /** Plays a sound made in lib/sounds.ts once, keeping the buffer for next time. */
+  private shot(
+    { ctx, out }: { ctx: AudioContext; out: AudioNode },
+    key: string,
+    make: (rate: number) => Float32Array,
+  ): AudioBufferSourceNode {
+    let buffer = this.shotBuffers.get(key);
+    if (!buffer) {
+      buffer = this.bufferOf(ctx, make(ctx.sampleRate));
+      this.shotBuffers.set(key, buffer);
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(out);
+    source.start();
+    return source;
   }
 
   private bufferOf(ctx: AudioContext, samples: Float32Array): AudioBuffer {

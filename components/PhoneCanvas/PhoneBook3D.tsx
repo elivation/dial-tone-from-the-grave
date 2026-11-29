@@ -13,6 +13,7 @@ import { blockGeometry, buildCentipede, coverGeometry, coverX, pageGeometry } fr
 import { createCoverTextures, createPageTextures, type PageTextures } from './bookTextures';
 import { deckReducer, initDeck, liveItems, type Deck, type DeckAction } from './pageDeck';
 import { createBackGeometry, createLeafGeometry, poseLeaf } from './leafGeometry';
+import { getAudioEngine } from '@/lib/audio';
 import { TURN_SECONDS } from './pageTurn';
 import { BOOK_APPEAR_SECONDS, BOOK_POSITION, BOOK_ROTATION_Y, BOOK_SCALE } from './sceneConstants';
 
@@ -41,6 +42,9 @@ const NO_CALLS: readonly string[] = [];
 
 /** How high above the desk the book starts before it is laid down, in metres of book space. */
 const DROP_HEIGHT = 0.08;
+/** A frame longer than this counts as this long, so one slow first frame cannot skip the book's drop. */
+const MAX_FRAME_SECONDS = 0.05;
+
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
 /** Frees GPU buffers when the thing that owns them goes away. */
@@ -165,22 +169,46 @@ function Book({
     if (by !== null) onFlip?.(by);
   };
 
-  const leafClock = useRef({ turnId: 0, seconds: 0 });
+  // Sound ignores reduced motion, so the book still announces itself and a page that swaps at once
+  // still gets a short swish. Only the motion is skipped.
+  useEffect(() => {
+    if (reducedMotion) getAudioEngine().bookLand(true);
+  }, [reducedMotion]);
+  const lastIndex = useRef(pageIndex);
+  const lastPage = useRef(pageId);
+  useEffect(() => {
+    const flipped = lastPage.current !== pageId;
+    const direction = pageIndex !== undefined && (lastIndex.current ?? 0) > pageIndex ? -1 : 1;
+    lastPage.current = pageId;
+    lastIndex.current = pageIndex;
+    if (flipped && reducedMotion) getAudioEngine().pageTurn(direction, true);
+  }, [pageId, pageIndex, reducedMotion]);
+
+  const leafClock = useRef({ turnId: 0, seconds: 0, landed: false });
   useFrame((_, delta) => {
     if (turn) {
       const clock = leafClock.current;
       if (clock.turnId !== turn.id) {
         clock.turnId = turn.id;
         clock.seconds = 0;
+        clock.landed = false;
+        getAudioEngine().pageTurn(turn.direction);
       } else clock.seconds += delta;
       const progress = Math.min(1, clock.seconds / TURN_SECONDS);
       poseLeaf(leaf.front, turn.direction, progress);
-      if (progress >= 1) dispatch({ type: 'finish' });
+      if (progress >= 1) {
+        // Frames can run again before React has cleared the turn, and the tick must sound once.
+        if (!clock.landed) getAudioEngine().pageLand();
+        clock.landed = true;
+        dispatch({ type: 'finish' });
+      }
     }
     const group = lowered.current;
     if (!group || progress.current >= 1) return;
-    progress.current = Math.min(1, progress.current + delta / BOOK_APPEAR_SECONDS);
+    const step = Math.min(delta, MAX_FRAME_SECONDS);
+    progress.current = Math.min(1, progress.current + step / BOOK_APPEAR_SECONDS);
     group.position.y = DROP_HEIGHT * (1 - easeOutCubic(progress.current));
+    if (progress.current >= 1) getAudioEngine().bookLand();
   });
 
   // While a leaf is in the air the page it leaves from stays visible beneath it.

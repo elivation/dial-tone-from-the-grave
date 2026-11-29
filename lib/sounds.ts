@@ -3,7 +3,15 @@
  * the finished waveform at its final level, so a WAV rendered from it is what the browser plays.
  * Randomness is seeded: the same seed always gives the same sound.
  */
-import { bandpass, mixInto, normalise, seededRandom, whiteNoise } from './dsp';
+import {
+  bandpass,
+  lowpass,
+  mixInto,
+  normalise,
+  seededRandom,
+  sweptBandpass,
+  whiteNoise,
+} from './dsp';
 
 /** Loudest sample of a dial click. The dial tone peaks at 0.3, so a click stays under it. */
 export const CLICK_PEAK = 0.28;
@@ -62,6 +70,90 @@ export function dialClick(rate: number, seed: number, heavy: boolean): Float32Ar
 
   const top = heavy ? CLUNK_PEAK : CLICK_PEAK * (0.9 + random() * 0.1);
   normalise(out, top);
+  fadeEnd(out, rate);
+  return out;
+}
+
+/** Loudest sample of the book landing on the desk. */
+export const BOOK_LAND_PEAK = 0.3;
+/** Loudest sample of a page turn. Paper is quiet next to the dial tone, which peaks at 0.3. */
+export const PAGE_TURN_PEAK = 0.2;
+/** Loudest sample of the tick when a turned page lands. */
+export const PAGE_LAND_PEAK = 0.12;
+
+/** How long a page turn takes on screen, in seconds. Mirrors TURN_SECONDS in pageTurn.ts. */
+const TURN_SECONDS = 0.7;
+const QUICK_SECONDS = 0.14;
+
+/**
+ * The book dropping onto the desk: a low thump whose pitch falls from 110 to 70 Hz over 80 ms,
+ * and 300 ms of lowpassed noise for the paper. `soft` is for reduced motion, where the book just
+ * appears and the sound only has to say it arrived.
+ */
+export function bookLand(rate: number, soft: boolean): Float32Array {
+  const random = seededRandom(31337);
+  const length = Math.ceil(rate * 0.34);
+  const out = new Float32Array(length);
+  let phase = 0;
+  for (let i = 0; i < length; i++) {
+    const t = i / rate;
+    const hz = 70 + 40 * Math.exp(-t / 0.03);
+    phase += (2 * Math.PI * hz) / rate;
+    out[i] = Math.sin(phase) * Math.exp(-t / 0.08) * Math.min(1, t / 0.002);
+  }
+  const rustle = lowpass(whiteNoise(length, random), rate, 1400);
+  for (let i = 0; i < length; i++) {
+    const t = i / rate;
+    rustle[i] = (rustle[i] ?? 0) * Math.exp(-t / 0.09) * Math.min(1, t / 0.004);
+  }
+  mixInto(out, normalise(rustle, 0.45));
+  normalise(out, soft ? BOOK_LAND_PEAK * 0.4 : BOOK_LAND_PEAK);
+  fadeEnd(out, rate, 0.01);
+  return out;
+}
+
+/**
+ * A leaf of paper swung over: noise through a bandpass that sweeps up from about 1.5 kHz to 4 kHz
+ * and back down to 1 kHz, loudest where the leaf moves fastest (the middle of a smoothstep turn).
+ * Turning back sweeps a little lower. `quick` is a short soft swish for a page that swaps at once.
+ */
+export function pageTurn(rate: number, direction: 1 | -1, quick: boolean): Float32Array {
+  const random = seededRandom(direction === 1 ? 4242 : 2424);
+  const seconds = quick ? QUICK_SECONDS : TURN_SECONDS;
+  const length = Math.ceil(rate * seconds);
+  const tilt = direction === 1 ? 1 : 0.8;
+  const sweep = (t: number) => {
+    const p = t / seconds;
+    const hz = p < 0.5 ? 1500 + 2500 * (p / 0.5) : 4000 - 3000 * ((p - 0.5) / 0.5);
+    return hz * tilt;
+  };
+  const swept = sweptBandpass(whiteNoise(length, random), rate, sweep, 1.2);
+  for (let i = 0; i < length; i++) {
+    const p = i / length;
+    // The slope of a smoothstep is 6p(1 - p): zero at both ends, so the swish fades in and out.
+    swept[i] = (swept[i] ?? 0) * 6 * p * (1 - p);
+  }
+  normalise(swept, quick ? PAGE_TURN_PEAK * 0.5 : PAGE_TURN_PEAK);
+  fadeEnd(swept, rate, 0.005);
+  return swept;
+}
+
+/** The soft tick when a turned page settles: 3 ms of noise round 2.5 kHz over a very small thump. */
+export function pageLand(rate: number): Float32Array {
+  const random = seededRandom(777);
+  const length = Math.ceil(rate * 0.04);
+  const out = new Float32Array(length);
+  const tickLength = Math.ceil(rate * 0.003);
+  const tick = bandpass(whiteNoise(tickLength + 64, random), rate, 2500, 1.2);
+  for (let i = 0; i < tickLength; i++) {
+    tick[i] = (tick[i] ?? 0) * Math.exp((-4 * i) / tickLength);
+  }
+  mixInto(out, normalise(tick.subarray(0, tickLength), 1));
+  for (let i = 0; i < length; i++) {
+    const t = i / rate;
+    out[i] = (out[i] ?? 0) + 0.5 * Math.sin(2 * Math.PI * 180 * t) * Math.exp(-t / 0.008);
+  }
+  normalise(out, PAGE_LAND_PEAK);
   fadeEnd(out, rate);
   return out;
 }

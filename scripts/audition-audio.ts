@@ -7,7 +7,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bandpass, peak, rms, seededRandom, whiteNoise } from '../lib/dsp';
-import { dialClick } from '../lib/sounds';
+import { bookLand, dialClick, pageLand, pageTurn } from '../lib/sounds';
 
 const RATE = 48000;
 const OUT = '/tmp/dtftg-audio';
@@ -95,6 +95,29 @@ function dialSounds(): Entry[] {
   ];
 }
 
+function bookSounds(): Entry[] {
+  return [
+    { name: 'book-land', note: 'the book drops onto the desk', data: bookLand(RATE, false) },
+    { name: 'book-land-soft', note: 'the same, for reduced motion', data: bookLand(RATE, true) },
+    { name: 'page-turn-forward', note: 'a page turned on, 0.7 s', data: pageTurn(RATE, 1, false) },
+    { name: 'page-turn-back', note: 'a page turned back, 0.7 s', data: pageTurn(RATE, -1, false) },
+    {
+      name: 'page-turn-quick',
+      note: 'the short swish for reduced motion',
+      data: pageTurn(RATE, 1, true),
+    },
+    { name: 'page-land', note: 'the tick as a turned page settles', data: pageLand(RATE) },
+    {
+      name: 'page-turn-full',
+      note: 'swish then tick, as in the app',
+      data: arrange(0.9, [
+        [0, pageTurn(RATE, 1, false)],
+        [0.7, pageLand(RATE)],
+      ]),
+    },
+  ];
+}
+
 /** RMS over the part of the file that is not near silence, so a short sound is not averaged with its gaps. */
 function activeRms(data: Float32Array): number {
   const floor = peak(data) * 0.05;
@@ -104,7 +127,7 @@ function activeRms(data: Float32Array): number {
 const db = (value: number) => (value === 0 ? -Infinity : 20 * Math.log10(value)).toFixed(1);
 
 mkdirSync(OUT, { recursive: true });
-const entries = [...references(), ...dialSounds()];
+const entries = [...references(), ...dialSounds(), ...bookSounds()];
 console.log('file'.padEnd(34), 'secs', 'peak', 'dBFS', 'rms*', ' note');
 for (const { name, note, data } of entries) {
   const file = join(OUT, `${name}.wav`);

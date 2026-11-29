@@ -22,6 +22,13 @@ vi.mock('./bookTextures', () => ({
   createCoverTextures: vi.fn(),
 }));
 
+const sound = vi.hoisted(() => ({
+  bookLand: vi.fn(),
+  pageTurn: vi.fn(),
+  pageLand: vi.fn(),
+}));
+vi.mock('@/lib/audio', () => ({ getAudioEngine: () => sound }));
+
 declare global {
   // React reads this flag to allow act() outside a test framework it recognises.
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -361,6 +368,120 @@ describe('PhoneBook3D clicks', () => {
     );
     expect(scene().getObjectByName('flip-hint-left')?.visible).toBe(true);
     expect(scene().getObjectByName('flip-hint-right')?.visible).toBe(false);
+  });
+});
+
+describe('PhoneBook3D sound', () => {
+  const showPage = (n: number) => (
+    <PhoneBook3D
+      results={[{ ...listing, id: `b${n}` }]}
+      activeSection="business"
+      pageId={`p${n}`}
+      pageIndex={n}
+    />
+  );
+  const frames = (...times: number[]) =>
+    act(() => {
+      times.forEach((time) => advance(time));
+    });
+
+  /** Frames `step` seconds apart, from `from`, for `seconds`. */
+  const run = (from: number, seconds: number, step = 0.05) =>
+    frames(...Array.from({ length: Math.round(seconds / step) + 1 }, (_, i) => from + i * step));
+
+  it('[Req 5.3] the book thumps once when its drop ends, and not before', async () => {
+    await show(showPage(0));
+    run(10, 0.3);
+    expect(sound.bookLand).not.toHaveBeenCalled();
+    run(10.35, 1);
+    expect(sound.bookLand).toHaveBeenCalledTimes(1);
+    expect(sound.bookLand).toHaveBeenCalledWith();
+  });
+
+  it('[Req 5.3] a slow first frame does not swallow the drop: the thump still waits for the book to land', async () => {
+    await show(showPage(0));
+    frames(10, 20);
+    expect(sound.bookLand).not.toHaveBeenCalled();
+    run(20.05, 0.2);
+    expect(sound.bookLand).not.toHaveBeenCalled();
+    run(20.3, 1);
+    expect(sound.bookLand).toHaveBeenCalledTimes(1);
+  });
+
+  it('[Req 13.2] a forward turn swishes as it starts and ticks once as it lands', async () => {
+    await show(showPage(0));
+    frames(10, 11, 12);
+    await update(showPage(1));
+    frames(13);
+    expect(sound.pageTurn).toHaveBeenCalledWith(1);
+    expect(sound.pageLand).not.toHaveBeenCalled();
+    frames(13.3, 14, 15);
+    expect(sound.pageLand).toHaveBeenCalledTimes(1);
+  });
+
+  it('[Req 13.2] a turn back swishes the other way', async () => {
+    await show(showPage(1));
+    await update(showPage(0));
+    frames(10, 10.1);
+    expect(sound.pageTurn).toHaveBeenCalledWith(-1);
+  });
+
+  it('[Req 13.2] rapid flips start a swish for each turn, and only the last one lands', async () => {
+    await show(showPage(0));
+    frames(10, 11, 12);
+    for (let n = 1; n <= 3; n++) {
+      await update(showPage(n));
+      frames(12 + n * 0.1, 12 + n * 0.1 + 0.05);
+    }
+    expect(sound.pageTurn).toHaveBeenCalledTimes(3);
+    frames(13, 14, 15);
+    expect(sound.pageLand).toHaveBeenCalledTimes(1);
+  });
+
+  it('[Req 13.2] a change that is not a flip makes no page sound', async () => {
+    await show(showPage(0));
+    await update(
+      <PhoneBook3D
+        results={[{ ...listing, id: 'b0' }]}
+        activeSection="white"
+        pageId="p0"
+        pageIndex={0}
+      />,
+    );
+    frames(10, 11, 12);
+    expect(sound.pageTurn).not.toHaveBeenCalled();
+  });
+
+  describe('with reduced motion', () => {
+    const original = window.matchMedia;
+    beforeEach(() => {
+      window.matchMedia = ((query: string) => ({
+        matches: true,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })) as unknown as typeof window.matchMedia;
+    });
+    afterEach(() => {
+      window.matchMedia = original;
+    });
+
+    it('[Req 9.4] the book arrives with one soft landing sound, as sound ignores reduced motion', async () => {
+      await show(showPage(0));
+      expect(sound.bookLand).toHaveBeenCalledTimes(1);
+      expect(sound.bookLand).toHaveBeenCalledWith(true);
+      frames(10, 11, 12);
+      expect(sound.bookLand).toHaveBeenCalledTimes(1);
+    });
+
+    it('[Req 9.4] a page that swaps at once gets the short swish and no landing tick', async () => {
+      await show(showPage(0));
+      await update(showPage(1));
+      frames(10, 11);
+      expect(sound.pageTurn).toHaveBeenCalledTimes(1);
+      expect(sound.pageTurn).toHaveBeenCalledWith(1, true);
+      expect(sound.pageLand).not.toHaveBeenCalled();
+    });
   });
 });
 
