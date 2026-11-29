@@ -2,7 +2,7 @@
  * Every sound in the game, made with the Web Audio API. No audio files.
  * See design.md "Audio Design".
  */
-import { bellBurst, bookLand, dialClick, pageLand, pageTurn } from './sounds';
+import { bellBurst, bookLand, dialClick, lineNoise, pageLand, pageTurn } from './sounds';
 
 /** Session storage key for the mute choice. */
 export const MUTE_KEY = 'dtftg_muted';
@@ -28,8 +28,6 @@ const PIP_COUNT = 3;
 const CLICK_VARIANTS = 12;
 /** Every tone fades in and out over this long, in seconds, so a switch on or off never clicks. */
 const EDGE_SECONDS = 0.006;
-const STATIC_SECONDS = 2;
-const STATIC_LEVEL = { low: 0.05, high: 0.4 };
 
 /** What the dial knows about a pulse. The last one of a digit lands the wheel on its stop. */
 export type DialPulse = { last: boolean };
@@ -74,7 +72,6 @@ export class AudioEngine {
   private readonly clickBuffers = new Map<string, AudioBuffer>();
   private readonly shotBuffers = new Map<string, AudioBuffer>();
   private clickCount = 0;
-  private noiseBuffer: AudioBuffer | null = null;
 
   constructor({
     createContext = defaultContext,
@@ -271,30 +268,31 @@ export class AudioEngine {
     if (ready) this.shot(ready, 'pageLand', pageLand);
   }
 
-  /** Crackling static: looping noise whose level wobbles between 0.05 and 0.4 at 7 to 12 Hz. */
+  /**
+   * The dead line for a wrong number: one looping buffer of hiss, irregular pops and a whisper
+   * breathing under them, made in lib/sounds.ts. It is still one looping source.
+   */
   startStatic(): void {
     this.loop('static', (ctx, out) => {
-      this.noiseBuffer ??= this.noise(ctx, STATIC_SECONDS);
+      const level = this.gain(ctx, 1, out);
+      let buffer = this.shotBuffers.get('lineNoise');
+      if (!buffer) {
+        buffer = this.bufferOf(ctx, lineNoise(ctx.sampleRate));
+        this.shotBuffers.set('lineNoise', buffer);
+      }
       const source = ctx.createBufferSource();
-      source.buffer = this.noiseBuffer;
+      source.buffer = buffer;
       source.loop = true;
-      const crackle = ctx.createGain();
-      const middle = (STATIC_LEVEL.low + STATIC_LEVEL.high) / 2;
-      crackle.gain.value = middle;
-      source
-        .connect(this.bandpass(ctx, 2000, 0.5))
-        .connect(crackle)
-        .connect(out);
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = 7 + Math.random() * 5;
-      const depth = ctx.createGain();
-      depth.gain.value = middle - STATIC_LEVEL.low;
-      lfo.connect(depth).connect(crackle.gain);
+      source.connect(level);
       source.start();
-      lfo.start();
       return () => {
-        this.safely(() => source.stop());
-        this.safely(() => lfo.stop());
+        const now = ctx.currentTime;
+        this.safely(() => {
+          level.gain.cancelScheduledValues(now);
+          level.gain.setValueAtTime(level.gain.value, now);
+          level.gain.linearRampToValueAtTime(0, now + EDGE_SECONDS);
+          source.stop(now + EDGE_SECONDS);
+        });
       };
     });
   }
@@ -349,14 +347,6 @@ export class AudioEngine {
     node.gain.value = level;
     node.connect(to);
     return node;
-  }
-
-  private bandpass(ctx: AudioContext, hz: number, q: number): BiquadFilterNode {
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = hz;
-    filter.Q.value = q;
-    return filter;
   }
 
   private oscillators(ctx: AudioContext, hz: readonly number[], to: AudioNode) {
@@ -435,13 +425,6 @@ export class AudioEngine {
       mix.gain.linearRampToValueAtTime(0, end);
     });
     for (const osc of tones.nodes) this.safely(() => osc.stop(end));
-  }
-
-  private noise(ctx: AudioContext, seconds: number): AudioBuffer {
-    const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * seconds), ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    return buffer;
   }
 
   /** Stopping a node that has already ended can throw in some browsers. */

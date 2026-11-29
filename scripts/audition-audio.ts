@@ -7,7 +7,16 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { bandpass, peak, rms, seededRandom, whiteNoise } from '../lib/dsp';
-import { bellBurst, bookLand, dialClick, pageLand, pageTurn } from '../lib/sounds';
+import {
+  bellBurst,
+  bookLand,
+  dialClick,
+  lineCrackle,
+  lineNoise,
+  pageLand,
+  pageTurn,
+  whisper,
+} from '../lib/sounds';
 
 const RATE = 48000;
 const OUT = '/tmp/dtftg-audio';
@@ -59,7 +68,15 @@ function references(): Entry[] {
   const oldClick = bandpass(whiteNoise(Math.ceil(RATE * 0.005), random), RATE, 800, 2).map(
     (x) => x * 0.5,
   );
+  const oldStatic = bandpass(whiteNoise(RATE * 2, seededRandom(2)), RATE, 2000, 0.5).map(
+    (x, i) => x * (0.225 + 0.175 * Math.sin((2 * Math.PI * 9 * i) / RATE)),
+  );
   return [
+    {
+      name: 'ref-old-static',
+      note: 'the static before S1, 2 s (my filter, not the browser)',
+      data: oldStatic,
+    },
     { name: 'ref-dial-tone', note: 'existing dial tone, 1 s', data: sine([400], 0.3, 1) },
     {
       name: 'ref-ring',
@@ -135,6 +152,30 @@ function bellSounds(): Entry[] {
   ];
 }
 
+function lineSounds(): Entry[] {
+  const wrongNumber = lineNoise(RATE).slice(0, RATE * 2);
+  const pip = sine([400], 0.3, 0.15);
+  return [
+    { name: 'line-crackle', note: 'hiss and pops only, 4 s loop', data: lineCrackle(RATE) },
+    { name: 'line-whisper', note: 'the whisper alone, 1.2 s', data: whisper(RATE) },
+    {
+      name: 'line-noise',
+      note: 'what the engine loops: crackle with the whisper, 4 s',
+      data: lineNoise(RATE),
+    },
+    {
+      name: 'wrong-number',
+      note: 'the 2 s of line noise, then the three pips, as in the app',
+      data: arrange(2.9, [
+        [0, wrongNumber],
+        [2, pip],
+        [2.3, pip],
+        [2.6, pip],
+      ]),
+    },
+  ];
+}
+
 /** RMS over the part of the file that is not near silence, so a short sound is not averaged with its gaps. */
 function activeRms(data: Float32Array): number {
   const floor = peak(data) * 0.05;
@@ -144,8 +185,14 @@ function activeRms(data: Float32Array): number {
 const db = (value: number) => (value === 0 ? -Infinity : 20 * Math.log10(value)).toFixed(1);
 
 mkdirSync(OUT, { recursive: true });
-const entries = [...references(), ...dialSounds(), ...bookSounds(), ...bellSounds()];
-console.log('file'.padEnd(34), 'secs', 'peak', 'dBFS', 'rms*', ' note');
+const entries = [
+  ...references(),
+  ...dialSounds(),
+  ...bookSounds(),
+  ...bellSounds(),
+  ...lineSounds(),
+];
+console.log('file'.padEnd(34), 'secs', 'peak', 'dBFS', 'rms*', 'rms ', ' note');
 for (const { name, note, data } of entries) {
   const file = join(OUT, `${name}.wav`);
   writeFileSync(file, wav(data));
@@ -155,6 +202,7 @@ for (const { name, note, data } of entries) {
     peak(data).toFixed(3),
     db(peak(data)).padStart(5),
     activeRms(data).toFixed(3),
+    rms(data).toFixed(3),
     ' ',
     note,
   );

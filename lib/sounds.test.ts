@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { TURN_SECONDS } from '@/components/PhoneCanvas/pageTurn';
-import { highpass, peak, rms } from './dsp';
+import { bandpass, highpass, peak, rms } from './dsp';
 import {
   BELL_PEAK,
+  LINE_PEAK,
+  WHISPER_PEAK,
   BOOK_LAND_PEAK,
   CLICK_PEAK,
   CLUNK_PEAK,
@@ -13,7 +15,10 @@ import {
   bookLand,
   dialClick,
   pageLand,
+  lineCrackle,
+  lineNoise,
   pageTurn,
+  whisper,
 } from './sounds';
 
 const RATE = 48000;
@@ -145,5 +150,85 @@ describe('bellBurst', () => {
   it('[Req 12.2] is repeatable and ends near zero', () => {
     expect(bellBurst(RATE)).toEqual(bellBurst(RATE));
     expect(Math.abs(bellBurst(RATE).at(-1) ?? 1)).toBeLessThan(0.005);
+  });
+});
+
+/** How many separate pops there are: runs of samples above the hiss, with a gap of 5 ms between them. */
+function pops(data: Float32Array, rate: number): number[] {
+  const times: number[] = [];
+  const gap = Math.ceil(rate * 0.005);
+  let last = -gap;
+  data.forEach((sample, i) => {
+    if (Math.abs(sample) < 0.14) return;
+    if (i - last > gap) times.push(i / rate);
+    last = i;
+  });
+  return times;
+}
+
+describe('lineCrackle', () => {
+  it('[Req 8.5] is a 4 s loop of quiet hiss with sparse irregular pops, none over 0.4', () => {
+    const line = lineCrackle(RATE);
+    expect(line.length / RATE).toBeCloseTo(4, 3);
+    expect(peak(line)).toBeLessThanOrEqual(LINE_PEAK + FLOAT32_SLACK);
+    expect(peak(line)).toBeGreaterThan(0.3);
+    expect(rms(line)).toBeLessThan(0.06);
+  });
+
+  it('[Req 8.5] has between 5 and 30 pops a second, spaced irregularly and of different sizes', () => {
+    const line = lineCrackle(RATE);
+    const times = pops(line, RATE);
+    expect(times.length).toBeGreaterThanOrEqual(5 * 4);
+    expect(times.length).toBeLessThanOrEqual(30 * 4 + 10);
+    const gaps = times.slice(1).map((time, i) => time - (times[i] ?? 0));
+    const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    const spread = Math.sqrt(gaps.reduce((a, b) => a + (b - mean) ** 2, 0) / gaps.length);
+    expect(spread / mean).toBeGreaterThan(0.4);
+    const sizes = new Set(
+      times.map((time) =>
+        Math.round(peak(line.subarray(Math.round(time * RATE), Math.round(time * RATE) + 60)) * 20),
+      ),
+    );
+    expect(sizes.size).toBeGreaterThan(3);
+  });
+
+  it('[Req 8.5] loops without a step at the seam, and is repeatable', () => {
+    const line = lineCrackle(RATE);
+    expect(Math.abs((line[0] ?? 0) - (line[line.length - 1] ?? 0))).toBeLessThan(0.03);
+    expect(lineCrackle(RATE)).toEqual(line);
+  });
+});
+
+describe('whisper', () => {
+  it('[Req 8.5] is breath: shaped noise in the vowel regions, quiet, with soft edges, and no pitch', () => {
+    const breath = whisper(RATE);
+    expect(breath.length / RATE).toBeGreaterThan(0.9);
+    expect(breath.length / RATE).toBeLessThan(1.6);
+    expect(peak(breath)).toBeLessThanOrEqual(WHISPER_PEAK + FLOAT32_SLACK);
+    expect(peak(breath)).toBeGreaterThan(0.08);
+    const edge = Math.ceil(RATE * 0.02);
+    expect(peak(breath.subarray(0, edge))).toBeLessThan(peak(breath) * 0.2);
+    expect(peak(breath.subarray(breath.length - edge))).toBeLessThan(peak(breath) * 0.2);
+    // Energy sits in the two vowel regions, not up in the hiss range.
+    const low = rms(bandpass(breath, RATE, 500, 0.7));
+    const mid = rms(bandpass(breath, RATE, 2000, 0.7));
+    const high = rms(highpass(breath, RATE, 6000));
+    expect(low).toBeGreaterThan(high * 2);
+    expect(mid).toBeGreaterThan(high * 3);
+  });
+
+  it('[Req 8.5] is repeatable', () => {
+    expect(whisper(RATE)).toEqual(whisper(RATE));
+  });
+});
+
+describe('lineNoise', () => {
+  it('[Req 8.5] is the crackle with the whisper breathing under it, within the line level', () => {
+    const line = lineNoise(RATE);
+    expect(line.length).toBe(lineCrackle(RATE).length);
+    expect(peak(line)).toBeLessThanOrEqual(LINE_PEAK + FLOAT32_SLACK);
+    const quiet = lineCrackle(RATE).subarray(0, Math.ceil(RATE * 0.3));
+    expect(line.subarray(0, quiet.length)).toEqual(quiet);
+    expect(line).not.toEqual(lineCrackle(RATE));
   });
 });

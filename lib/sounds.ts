@@ -199,3 +199,99 @@ export function bellBurst(rate: number): Float32Array {
   fadeEnd(out, rate, 0.005);
   return out;
 }
+
+/** Loudest sample of the line noise. The old static peaked near 0.39, so this matches it. */
+export const LINE_PEAK = 0.4;
+/** Loudest sample of the whisper, which sits under the crackle. */
+export const WHISPER_PEAK = 0.12;
+
+const LINE_SECONDS = 4;
+/** The whisper starts this long after the line goes dead, so the crackle is heard first. */
+const WHISPER_AT_SECONDS = 0.35;
+
+/**
+ * Makes the end of a loop run into its start. The sound is made `fade` samples longer, and the
+ * extra tail is faded into the head, so the last sample is followed by one that is near it.
+ */
+function seamless(long: Float32Array, length: number): Float32Array {
+  const fade = long.length - length;
+  const out = long.slice(0, length);
+  for (let i = 0; i < fade; i++) {
+    const weight = i / fade;
+    out[i] = (long[i] ?? 0) * weight + (long[length + i] ?? 0) * (1 - weight);
+  }
+  return out;
+}
+
+/**
+ * A dead line: a low hiss with sparse, irregular pops, four seconds that loop. The pops come at
+ * 5 to 30 a second, the rate drifting every quarter second, and each is a short decaying burst of
+ * noise of a different size, mostly small.
+ */
+export function lineCrackle(rate: number): Float32Array {
+  const random = seededRandom(1998);
+  const length = Math.ceil(rate * LINE_SECONDS);
+  const tail = Math.ceil(rate * 0.02);
+  const hiss = lowpass(whiteNoise(length + tail, random), rate, 3000);
+  normalise(hiss, 0.1);
+  const out = seamless(hiss, length);
+
+  const rates = Array.from({ length: LINE_SECONDS * 4 }, () => 5 + random() * 25);
+  let t = 0;
+  for (;;) {
+    t += -Math.log(1 - random()) / (rates[Math.min(rates.length - 1, Math.floor(t * 4))] ?? 15);
+    if (t > LINE_SECONDS - 0.005) break;
+    const size = 0.18 + 0.22 * random() ** 2;
+    const decay = rate * (0.0003 + random() * 0.0009);
+    const start = Math.round(t * rate);
+    for (let i = 0; start + i < length && i < decay * 6; i++) {
+      out[start + i] = (out[start + i] ?? 0) + size * (random() * 2 - 1) * Math.exp(-i / decay);
+    }
+  }
+  normalise(out, LINE_PEAK);
+  return out;
+}
+
+/**
+ * Something breathing on the line. Noise is run through a bandpass whose centre drifts at random
+ * round two vowel regions (about 500 Hz and 2 kHz), shaped by a slow irregular swell. There is no
+ * pitch and no words: it is meant to be felt, not understood.
+ */
+export function whisper(rate: number): Float32Array {
+  const random = seededRandom(1313);
+  const seconds = 1.2;
+  const length = Math.ceil(rate * seconds);
+  const drift = (count: number) => Array.from({ length: count }, () => random());
+  const slow1 = drift(8);
+  const slow2 = drift(8);
+  const at = (points: number[], t: number) => {
+    const position = (t / seconds) * (points.length - 1);
+    const i = Math.min(points.length - 2, Math.floor(position));
+    const mix = position - i;
+    return (points[i] ?? 0) * (1 - mix) + (points[i + 1] ?? 0) * mix;
+  };
+  const noise = whiteNoise(length, random);
+  const first = sweptBandpass(noise, rate, (t) => 400 + 300 * at(slow1, t), 9);
+  const second = sweptBandpass(noise, rate, (t) => 1600 + 900 * at(slow2, t), 7);
+  const out = new Float32Array(length);
+  const swell = drift(14);
+  for (let i = 0; i < length; i++) {
+    const t = i / rate;
+    const p = t / seconds;
+    // A breath in and out, broken up by a few syllable sized dips.
+    const window = Math.sin(Math.PI * p) ** 2;
+    const syllables = 0.35 + 0.65 * at(swell, t);
+    out[i] = ((first[i] ?? 0) + 0.6 * (second[i] ?? 0)) * window * syllables;
+  }
+  normalise(out, WHISPER_PEAK);
+  fadeEnd(out, rate, 0.01);
+  return out;
+}
+
+/** What the wrong number plays: the dead line, with a whisper breathing under it from a third of a second in. */
+export function lineNoise(rate: number): Float32Array {
+  const out = lineCrackle(rate);
+  mixInto(out, whisper(rate), Math.round(rate * WHISPER_AT_SECONDS));
+  // A whisper landing on the biggest pop could pass the line level by a hair, so the peak is clamped.
+  return out.map((sample) => Math.max(-LINE_PEAK, Math.min(LINE_PEAK, sample)));
+}

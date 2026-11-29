@@ -605,13 +605,13 @@ The buffer is a 1.5 ms tick of noise round 1.5 to 3 kHz on top of a short low th
 ### Static and crackle
 
 ```
-BufferSourceNode (white noise, looping)
-  -> BiquadFilterNode (bandpass, 2000 Hz, Q 0.5)
-  -> GainNode (amplitude modulated by LFO at 7-12 Hz)
+BufferSourceNode (4 s looping buffer from lib/sounds.ts: lowpassed hiss, sparse irregular pops, a whisper)
+  -> GainNode (faded out over 6 ms when the static stops)
+  -> master GainNode
   -> destination
 ```
 
-The LFO is an `OscillatorNode` connected to `GainNode.gain` with a small range (0.05 to 0.4) to create irregular crackle rather than a steady hiss.
+The hiss is noise lowpassed at 3 kHz. The pops come at 5 to 30 a second, the rate drifting every quarter second, each a short decaying burst of noise of a different size. About a third of a second in, a whisper breathes under the crackle: noise through two drifting bandpass filters near 500 Hz and 2 kHz, with no pitch and no words, made in code. The loop is crossfaded so it has no step at the seam. Changed in task 53 from noise through a 2000 Hz bandpass with a 7 to 12 Hz LFO on its level.
 
 ### Mute and autoplay
 

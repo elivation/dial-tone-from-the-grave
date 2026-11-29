@@ -338,28 +338,39 @@ describe('AudioEngine sounds', () => {
     expect(heavy).toBeGreaterThan(light);
   });
 
-  it('[Req 8.5] static is looping noise through a 2000 Hz, Q 0.5 bandpass, crackled by a 7 to 12 Hz LFO', () => {
+  // Changed for task 53 (S1), at the owner's request: the old static (noise through a 2000 Hz bandpass
+  // with a 7 to 12 Hz sine on its level) stuttered like a machine. It is now one looping buffer of
+  // hiss, irregular pops and a whisper from lib/sounds.ts. Still one looping source, so the
+  // end to end count of statics is unchanged.
+  it('[Req 8.5] static is one looping 4 s buffer of line noise, with no filter or LFO', () => {
+    const engine = makeEngine();
+    engine.startStatic();
+    const sources = ctx.of('source');
+    expect(sources).toHaveLength(1);
+    const [source] = sources as [FakeNode];
+    expect(source.loop).toBe(true);
+    expect(source.buffer?.length).toBe(8000 * 4);
+    expect(ctx.of('filter')).toHaveLength(0);
+    expect(ctx.of('oscillator')).toHaveLength(0);
+    expect(reaches(source, masterOf())).toBe(true);
+  });
+
+  it('[Req 8.5] stopping the static fades it over a few milliseconds before the source stops', () => {
     const engine = makeEngine();
     engine.startStatic();
     const [source] = ctx.of('source') as [FakeNode];
-    expect(source.loop).toBe(true);
-    const [filter] = ctx.of('filter') as [FakeNode];
-    expect(filter.frequency.value).toBe(2000);
-    expect(filter.Q.value).toBe(0.5);
-    const [lfo] = ctx.of('oscillator') as [FakeNode];
-    expect(lfo.frequency.value).toBeGreaterThanOrEqual(7);
-    expect(lfo.frequency.value).toBeLessThanOrEqual(12);
-    // The LFO drives the gain through its own depth gain, and swings the level between 0.05 and 0.4.
-    const depth = lfo.to[0] as FakeNode;
-    const crackle = ctx.of('gain').find((g) => g.gain === depth.to[0]) as FakeNode;
-    expect(crackle).toBeDefined();
-    const low = crackle.gain.value - depth.gain.value;
-    const high = crackle.gain.value + depth.gain.value;
-    expect(low).toBeCloseTo(0.05, 6);
-    expect(high).toBeCloseTo(0.4, 6);
     engine.stopStatic();
-    expect(source.stopped).not.toBeNull();
-    expect(lfo.stopped).not.toBeNull();
+    expect(source.stopped).toBeCloseTo(10.006, 6);
+    const fade = ctx.of('gain').find((g) => g.gain.ramps.some((r) => r.value === 0));
+    expect(fade).toBeDefined();
+  });
+
+  it('[Req 8.5] the whisper is made in code: no speech synthesis is used for it', () => {
+    const speak = vi.fn();
+    vi.stubGlobal('speechSynthesis', { speak });
+    makeEngine().startStatic();
+    expect(speak).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it('[Req 5.3] the book landing is one buffer source through the master gain, soft for reduced motion', () => {
