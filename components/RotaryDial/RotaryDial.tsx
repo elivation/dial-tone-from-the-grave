@@ -20,7 +20,7 @@ export type RotaryDialProps = {
   /** Called once when a digit is dialled, at the moment the user lets go at the stop. */
   onDigit: (digit: Digit) => void;
   /** Called on every pulse while the dial runs back. Hook for the click sound. */
-  onPulse?: () => void;
+  onPulse?: (pulse: { last: boolean }) => void;
 };
 
 /** SVG coordinate size of the dial. */

@@ -115,6 +115,20 @@ describe('[Req 1.1, 1.2, 1.3, 1.5] RotaryDial drag', () => {
     expect(getWheel()).toHaveAttribute('data-rotation', '0');
   });
 
+  it('[Req 1.2] only the last pulse of a digit says it is the last, the one that lands on the stop', () => {
+    const onPulse = vi.fn();
+    render(<RotaryDial disabled={false} onDigit={() => {}} onPulse={onPulse} />);
+    dragHole('3', travelDegrees('3'));
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(onPulse.mock.calls.map(([pulse]) => pulse)).toEqual([
+      { last: false },
+      { last: false },
+      { last: true },
+    ]);
+  });
+
   it('[Req 1.4] digit 0 needs nearly a full turn and sends 10 pulses', () => {
     const onDigit = vi.fn();
     const onPulse = vi.fn();

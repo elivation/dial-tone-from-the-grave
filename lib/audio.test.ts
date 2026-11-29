@@ -61,7 +61,8 @@ class FakeContext {
     return this.make('source');
   }
   createBuffer(_channels: number, length: number, sampleRate: number) {
-    return { length, sampleRate, getChannelData: () => new Float32Array(length) };
+    const data = new Float32Array(length);
+    return { length, sampleRate, getChannelData: () => data };
   }
   of(kind: FakeNode['kind']) {
     return this.nodes.filter((n) => n.kind === kind);
@@ -257,20 +258,36 @@ describe('AudioEngine sounds', () => {
     expect(tone.stopped).toBeCloseTo(10.9, 6);
   });
 
-  it('[Req 8.2] a dial click is a 5 ms burst of noise through a 800 Hz, Q 2 bandpass at gain 0.5', () => {
+  // Changed for task 53 (D1), at the owner's request: the old spec (5 ms of noise through an 800 Hz
+  // Q 2 bandpass at gain 0.5) peaked near 0.11 and played the same waveform every pulse. The click is
+  // now a seeded tick and thump built in lib/sounds.ts. One source per pulse is kept, so the
+  // 10 pulses per second timing and the end to end click count are unchanged.
+  it('[Req 8.2] a dial click is one buffer source, played once, straight to the master gain', () => {
     makeEngine().click();
-    const [source] = ctx.of('source') as [FakeNode];
+    const sources = ctx.of('source');
+    expect(sources).toHaveLength(1);
+    const [source] = sources as [FakeNode];
     expect(source.started).not.toBeNull();
     expect(source.loop).toBe(false);
-    expect(source.buffer?.length).toBe(Math.ceil(8000 * 0.005));
-    const [filter] = ctx.of('filter') as [FakeNode];
-    expect(filter.type).toBe('bandpass');
-    expect(filter.frequency.value).toBe(800);
-    expect(filter.Q.value).toBe(2);
-    const click = ctx.of('gain').find((g) => g.gain.value === 0.5);
-    expect(click).toBeDefined();
-    expect(source.to).toContain(filter);
-    expect(filter.to).toContain(click);
+    expect(source.to).toContain(masterOf());
+    expect(ctx.of('filter')).toHaveLength(0);
+  });
+
+  it('[Req 8.2] each pulse is a little different, and the pattern repeats after twelve', () => {
+    const engine = makeEngine();
+    for (let i = 0; i < 13; i++) engine.click();
+    const buffers = ctx.of('source').map((s) => s.buffer);
+    expect(buffers[0]).not.toBe(buffers[1]);
+    expect(buffers[12]).toBe(buffers[0]);
+  });
+
+  it('[Req 8.2] the last pulse of a digit is the heavier clunk, and still one source', () => {
+    const engine = makeEngine();
+    engine.click({ last: false });
+    engine.click({ last: true });
+    const [light, heavy] = ctx.of('source').map((s) => s.buffer?.length ?? 0) as [number, number];
+    expect(ctx.of('source')).toHaveLength(2);
+    expect(heavy).toBeGreaterThan(light);
   });
 
   it('[Req 8.5] static is looping noise through a 2000 Hz, Q 0.5 bandpass, crackled by a 7 to 12 Hz LFO', () => {

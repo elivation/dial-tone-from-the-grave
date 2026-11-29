@@ -595,13 +595,12 @@ Single oscillator with a gain envelope matching the cadence.
 ### Dial click
 
 ```
-BufferSourceNode (white noise, 5 ms buffer)
-  -> BiquadFilterNode (bandpass, 800 Hz, Q 2)
-  -> GainNode (0.5)
+BufferSourceNode (one buffer made in lib/sounds.ts, played once)
+  -> master GainNode
   -> destination
 ```
 
-One click fired per pulse at the start of each 100 ms return interval.
+The buffer is a 1.5 ms tick of noise round 1.5 to 3 kHz on top of a short low thump (150 to 220 Hz, about 8 ms decay), peaking under 0.3. Twelve seeded variants repeat in turn, so ten pulses in a row are not ten copies. The last pulse of a digit is a heavier clunk (about 100 Hz thump, longer decay, a small rattle), still one source. One click fires per pulse at the start of each 100 ms return interval. Changed in task 53 from the earlier 5 ms noise through an 800 Hz bandpass at gain 0.5.
 
 ### Static and crackle
 

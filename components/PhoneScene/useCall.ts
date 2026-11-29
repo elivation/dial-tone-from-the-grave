@@ -96,7 +96,7 @@ export function useCall({
   const controller = useDialController({
     disabled: !dialable,
     onDigit: (digit) => dispatch({ type: 'DIGIT_DIALLED', digit }),
-    onPulse: () => audio.click(),
+    onPulse: (pulse) => audio.click(pulse),
   });
   useDialKeyboard(controller);
 

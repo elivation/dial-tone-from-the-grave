@@ -2,6 +2,7 @@
  * Every sound in the game, made with the Web Audio API. No audio files.
  * See design.md "Audio Design".
  */
+import { dialClick } from './sounds';
 
 /** Session storage key for the mute choice. */
 export const MUTE_KEY = 'dtftg_muted';
@@ -23,9 +24,13 @@ const BUSY_CADENCE = [[0.375, 0.375]] as const;
 const PIP_CADENCE = [[0.15, 0.15]] as const;
 const PIP_COUNT = 3;
 
-const CLICK_SECONDS = 0.005;
+/** How many different clicks there are before the pattern repeats. */
+const CLICK_VARIANTS = 12;
 const STATIC_SECONDS = 2;
 const STATIC_LEVEL = { low: 0.05, high: 0.4 };
+
+/** What the dial knows about a pulse. The last one of a digit lands the wheel on its stop. */
+export type DialPulse = { last: boolean };
 
 type Cadence = ReadonlyArray<readonly [on: number, off: number]>;
 type Playing = { stop: () => void };
@@ -64,7 +69,8 @@ export class AudioEngine {
   private muted: boolean;
   private readonly playing = new Map<Sound, Playing>();
   private readonly muteListeners = new Set<() => void>();
-  private clickBuffer: AudioBuffer | null = null;
+  private readonly clickBuffers = new Map<string, AudioBuffer>();
+  private clickCount = 0;
   private noiseBuffer: AudioBuffer | null = null;
 
   constructor({
@@ -155,17 +161,24 @@ export class AudioEngine {
     this.schedule(mix.gain, 0.3, PIP_CADENCE, PIP_COUNT, ctx.currentTime, tones);
   }
 
-  /** One dial click: a 5 ms burst of noise through a bandpass. Fire one per pulse. */
-  click(): void {
+  /**
+   * One dial pulse: a tick and a thump from lib/sounds.ts, one buffer source. Each click is a
+   * little different, in a repeating pattern of twelve. The last pulse of a digit is the clunk.
+   */
+  click(pulse: DialPulse = { last: false }): void {
     const ready = this.ready();
     if (!ready) return;
     const { ctx, out } = ready;
-    this.clickBuffer ??= this.noise(ctx, CLICK_SECONDS);
+    const seed = this.clickCount++ % CLICK_VARIANTS;
+    const key = `${pulse.last ? 'clunk' : 'click'}${seed}`;
+    let buffer = this.clickBuffers.get(key);
+    if (!buffer) {
+      buffer = this.bufferOf(ctx, dialClick(ctx.sampleRate, seed, pulse.last));
+      this.clickBuffers.set(key, buffer);
+    }
     const source = ctx.createBufferSource();
-    source.buffer = this.clickBuffer;
-    const filter = this.bandpass(ctx, 800, 2);
-    source.connect(filter);
-    filter.connect(this.gain(ctx, 0.5, out));
+    source.buffer = buffer;
+    source.connect(out);
     source.start();
   }
 
@@ -294,6 +307,12 @@ export class AudioEngine {
       }
     }
     for (const osc of tones.nodes) osc.stop(t);
+  }
+
+  private bufferOf(ctx: AudioContext, samples: Float32Array): AudioBuffer {
+    const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+    buffer.getChannelData(0).set(samples);
+    return buffer;
   }
 
   private noise(ctx: AudioContext, seconds: number): AudioBuffer {

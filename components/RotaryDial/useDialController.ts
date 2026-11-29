@@ -24,8 +24,8 @@ export type DialControllerOptions = {
   disabled: boolean;
   /** Called once when a digit is dialled, at the moment the user lets go at the stop. */
   onDigit: (digit: Digit) => void;
-  /** Called on every pulse while the dial runs back. Hook for the click sound. */
-  onPulse?: () => void;
+  /** Called on every pulse while the dial runs back. Hook for the click sound. `last` is the pulse that lands the wheel. */
+  onPulse?: (pulse: { last: boolean }) => void;
 };
 
 export type DialController = {
@@ -103,7 +103,7 @@ export function useDialController(options: DialControllerOptions): DialControlle
       timer.current = setInterval(() => {
         left -= 1;
         setRotation(left === 0 ? 0 : (travel * left) / pulses);
-        latest.current.onPulse?.();
+        latest.current.onPulse?.({ last: left === 0 });
         if (left === 0) {
           clearTimer();
           setPhase('idle');
