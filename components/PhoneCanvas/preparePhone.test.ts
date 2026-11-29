@@ -13,7 +13,7 @@ import { angleInDial, downhillOf, radiusInDial } from './dialSpace';
 import { computeCardFrame } from './cardTexture';
 import { GOO, GOO_SHAPE, PHONE_ROTATION_Y } from './sceneConstants';
 import { rimHeightAt } from './__fixtures__/rim';
-import { loadSourcePhone } from './__fixtures__/loadSource';
+import { loadSourcePhone, REAL_MODEL_TEST_TIMEOUT } from './__fixtures__/loadSource';
 
 function descendantsNamed(root: THREE.Object3D, name: string): THREE.Object3D[] {
   const found: THREE.Object3D[] = [];
@@ -121,7 +121,7 @@ describe('preparePhone', () => {
   });
 });
 
-describe('slime on the real dial', () => {
+describe('slime on the real dial', { timeout: REAL_MODEL_TEST_TIMEOUT }, () => {
   const pools = () => descendantsNamed(phone.goo, 'goo-pool') as THREE.Mesh[];
   const stains = () => descendantsNamed(phone.bodyGoo, 'goo-stain') as THREE.Mesh[];
   const holeRadius = () => holeRadiusOf(phone.dial);
@@ -275,7 +275,7 @@ describe('slime on the real dial', () => {
   });
 });
 
-describe('horror goo on the real phone', () => {
+describe('horror goo on the real phone', { timeout: REAL_MODEL_TEST_TIMEOUT }, () => {
   const named = (root: THREE.Object3D, name: string) =>
     descendantsNamed(root, name) as THREE.Mesh[];
   const worldVertices = (mesh: THREE.Mesh) => {

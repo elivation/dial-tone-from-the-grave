@@ -13,7 +13,7 @@ import { preparePhone, type PreparedPhone } from './preparePhone';
 import { angleInDial, radiusInDial } from './dialSpace';
 import { createWheelPivot } from './wheelPivot';
 import { angleGap } from './__fixtures__/dial';
-import { loadSourcePhone } from './__fixtures__/loadSource';
+import { loadSourcePhone, REAL_MODEL_TEST_TIMEOUT } from './__fixtures__/loadSource';
 import { rimHeightAt } from './__fixtures__/rim';
 import { holeRadiusOf, worldVertices } from './goo';
 import { GOO_SHAPE } from './sceneConstants';
@@ -118,7 +118,7 @@ describe('createWheelPivot', () => {
   });
 });
 
-describe('goo while the wheel turns', () => {
+describe('goo while the wheel turns', { timeout: REAL_MODEL_TEST_TIMEOUT }, () => {
   const turn = () => createWheelPivot(phone.wheel, phone.dial);
 
   it('[Req 1.1] holds all of the wheel goo and the wheel film on the wheel, and the body goo off it', () => {
