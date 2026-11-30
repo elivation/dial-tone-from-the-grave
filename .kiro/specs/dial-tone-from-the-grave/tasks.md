@@ -611,16 +611,16 @@ Wave notes (ids start at 0, so each id is the old wave number minus one):
       Done when: a scan of both GLB files and the repo finds no brand names, the scene loads and renders as before, attribution kept, lint, typecheck, tests and e2e pass.
       Requirements: Req 1, product rules (no brand names, licensed assets credited)
       Tests: `components/PhoneCanvas/preparePhone.test.ts`, a name scan test over the GLB, scene render tests, `tests/e2e/` suite
-- [-] 56. Make tasks.md pass the spec format check
-  `validate_spec_format` fails on this file because the task dependency graph uses "wave" where the validator wants "id". Fix the graph and anything else the validator reports, without changing any task's meaning or status.
-  Done when: `validate_spec_format` reports no issues for tasks.md, and every task title, status and dependency is unchanged.
-  Requirements: (spec housekeeping)
-  Tests: `validate_spec_format`
-- [ ] 57. Update the demo script and write the Devpost description
-      Update DEMO_SCRIPT.md for the final look (the lime goo from tasks 50 and 52, and the Halloween dressing from task 49) and sound (the task 53 bundle). Write DEVPOST.md, the Devpost project description. Follow the writing style steering: no dashes, no brand names, South African English, no invented numbers or results.
-      Done when: both files are reviewed by the user, the brand name grep and dash scan are clean.
-      Requirements: (submission requirement)
-      Tests: manual review, brand name grep, dash scan
+- [x] 56. Make tasks.md pass the spec format check
+      `validate_spec_format` fails on this file because the task dependency graph uses "wave" where the validator wants "id". Fix the graph and anything else the validator reports, without changing any task's meaning or status.
+      Done when: `validate_spec_format` reports no issues for tasks.md, and every task title, status and dependency is unchanged.
+      Requirements: (spec housekeeping)
+      Tests: `validate_spec_format`
+- [-] 57. Update the demo script and write the Devpost description
+  Update DEMO_SCRIPT.md for the final look (the lime goo from tasks 50 and 52, and the Halloween dressing from task 49) and sound (the task 53 bundle). Write DEVPOST.md, the Devpost project description. Follow the writing style steering: no dashes, no brand names, South African English, no invented numbers or results.
+  Done when: both files are reviewed by the user, the brand name grep and dash scan are clean.
+  Requirements: (submission requirement)
+  Tests: manual review, brand name grep, dash scan
 
 ## Notes
 
