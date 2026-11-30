@@ -603,16 +603,16 @@ The rotary dial is the hero feature and comes first within Phase 2.
       Done when: the root cause is written in the commit message, the test passes on 20 repeat runs in a row, lint, typecheck and tests pass.
       Requirements: Req 1
       Tests: the existing dial geometry test, plus a test that would have caught the cause
-- [-] 55. Rename the model's brand-named internals
-  Rename the brand-named node, mesh and material names inside both GLB copies (`assets-src/phone/we500.glb` and `public/models/we500.glb`) to our own neutral names, and update the lookups in `components/PhoneCanvas/preparePhone.ts` and any tests that name them. Keep the CC BY attribution in README and in the app exactly as it is.
-  Done when: a scan of both GLB files and the repo finds no brand names, the scene loads and renders as before, attribution kept, lint, typecheck, tests and e2e pass.
-  Requirements: Req 1, product rules (no brand names, licensed assets credited)
-  Tests: `components/PhoneCanvas/preparePhone.test.ts`, a name scan test over the GLB, scene render tests, `tests/e2e/` suite
-- [ ] 56. Make tasks.md pass the spec format check
-      `validate_spec_format` fails on this file because the task dependency graph uses "wave" where the validator wants "id". Fix the graph and anything else the validator reports, without changing any task's meaning or status.
-      Done when: `validate_spec_format` reports no issues for tasks.md, and every task title, status and dependency is unchanged.
-      Requirements: (spec housekeeping)
-      Tests: `validate_spec_format`
+- [x] 55. Rename the model's brand-named internals
+      Rename the brand-named node, mesh and material names inside both GLB copies (`assets-src/phone/we500.glb` and `public/models/we500.glb`) to our own neutral names, and update the lookups in `components/PhoneCanvas/preparePhone.ts` and any tests that name them. Keep the CC BY attribution in README and in the app exactly as it is.
+      Done when: a scan of both GLB files and the repo finds no brand names, the scene loads and renders as before, attribution kept, lint, typecheck, tests and e2e pass.
+      Requirements: Req 1, product rules (no brand names, licensed assets credited)
+      Tests: `components/PhoneCanvas/preparePhone.test.ts`, a name scan test over the GLB, scene render tests, `tests/e2e/` suite
+- [-] 56. Make tasks.md pass the spec format check
+  `validate_spec_format` fails on this file because the task dependency graph uses "wave" where the validator wants "id". Fix the graph and anything else the validator reports, without changing any task's meaning or status.
+  Done when: `validate_spec_format` reports no issues for tasks.md, and every task title, status and dependency is unchanged.
+  Requirements: (spec housekeeping)
+  Tests: `validate_spec_format`
 - [ ] 57. Update the demo script and write the Devpost description
       Update DEMO_SCRIPT.md for the final look (the lime goo from tasks 50 and 52, and the Halloween dressing from task 49) and sound (the task 53 bundle). Write DEVPOST.md, the Devpost project description. Follow the writing style steering: no dashes, no brand names, South African English, no invented numbers or results.
       Done when: both files are reviewed by the user, the brand name grep and dash scan are clean.
