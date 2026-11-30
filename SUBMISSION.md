@@ -53,12 +53,13 @@ Status values: done (checked on 23 November 2026), not done (nothing exists yet)
 
 ## Final checks
 
-Run on 24 November 2026 against the production deploy after the task 39 commit.
+Run on 30 November 2026 against the production deploy of the "docs: tick task 57" commit, after the polish round.
 
-- Lint, typecheck and build: clean. Tests: 86 files, 886 tests pass. One of five runs had a single unidentified failure in a 3D dial geometry test and did not repeat. Watch for it in CI.
-- Live end to end suite: 22 passed, 0 skipped, 0 failed, 1.2 minutes. The @live check spent one Claude call.
-- Lighthouse mobile on the live URL, three runs (version 13.6.0): performance 99, 99, 99; accessibility 100, 100, 100; best practices 100, 100, 100. Medians 99, 100, 100.
-- Brand names: the only hits are the blocklist in lib/brandNames.ts and its test. Seed data is clean.
+- Lint, typecheck and build: clean. Tests: 93 files, 969 tests pass.
+- Local end to end suite: 26 passed, 1 skipped (the @live check), 0 failed, 1.4 minutes.
+- Live end to end suite: 27 passed, 0 skipped, 0 failed, 1.4 minutes. The @live check spent one Claude call.
+- Lighthouse mobile on the live URL, three runs (version 13.6.0): performance 100, 100, 100; accessibility 100, 100, 100; best practices 100, 100, 100. Median total blocking time 30 ms, largest contentful paint 0.8 s, layout shift 0.
+- Brand names: the only hits are the blocklist in lib/brandNames.ts and its test. Seed data is clean. The glb brand name test passes.
 - Model metadata: the glb title named a phone company, in both assets-src/phone/we500.glb and public/models/we500.glb. The title is now "WE500" and the source link is the id-only Sketchfab URL. Author and CC BY 4.0 licence are unchanged. Internal node and material names still contain the company name because preparePhone.ts looks the material up by name. They are not shown anywhere.
 - Dashes: none in our own text. AGENTS.md has two em dashes in the block that `next dev` writes and re-adds, so they are left alone.
 - Repo hygiene: .kiro/ is tracked, .env\* is ignored except .env.example. No secret patterns in the tracked files or git history, only placeholders (sb_secret_your-key-here and short test strings).

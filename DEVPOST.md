@@ -60,9 +60,9 @@ An honest note: tasks 6 to 8 (the dial maths, the component and the drag) were d
 
 ## Accomplishments
 
-- Lighthouse mobile on the live site, three runs on 24 November: performance 99, 99, 99, accessibility 100 and best practices 100 in all three. That was before the final polish round, and I have not rerun it since.
+- Lighthouse mobile on the live site, three runs on 30 November, after the final polish round: performance, accessibility and best practices all 100 in every run.
 - 969 unit and property tests in 93 files, all passing on the latest run (`pnpm test`).
-- 22 end-to-end tests passed against the live site on 24 November, including one real call to the operator. The suite has grown since and I have not rerun it against production.
+- 27 end-to-end tests passed against the live site on 30 November, including one real call to the operator.
 - It works with a keyboard, with touch drag and on a small screen, and the dial has an accessible label.
 - Nothing is scraped. Every business and person is invented.
 
