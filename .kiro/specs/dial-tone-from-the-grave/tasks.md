@@ -598,16 +598,16 @@ The rotary dial is the hero feature and comes first within Phase 2.
       Done when: each item from V1 to S1 is built or explicitly dropped with a reason, the user has listened to the audition files, lint, typecheck, tests and e2e pass.
       Requirements: Req 2, Req 5, Req 9.4 (reduced motion), product rules (no unlicensed audio)
       Tests: `lib/audio.test.ts` with the fake AudioContext for every new sound and edge ramp, speech priming tests with a mocked speechSynthesis, `tests/e2e/` suite
-- [-] 54. Fix the flaky 3D dial geometry test
-  The test that uses `holeRadiusOf(phone.dial)` fails now and then. Reproduce it first (repeat runs, or a fixed seed or ordering), find the root cause, fix the cause, not the test. If the test itself is wrong, explain why before changing it.
-  Done when: the root cause is written in the commit message, the test passes on 20 repeat runs in a row, lint, typecheck and tests pass.
-  Requirements: Req 1
-  Tests: the existing dial geometry test, plus a test that would have caught the cause
-- [ ] 55. Rename the model's brand-named internals
-      Rename the brand-named node, mesh and material names inside both GLB copies (`assets-src/phone/we500.glb` and `public/models/we500.glb`) to our own neutral names, and update the lookups in `components/PhoneCanvas/preparePhone.ts` and any tests that name them. Keep the CC BY attribution in README and in the app exactly as it is.
-      Done when: a scan of both GLB files and the repo finds no brand names, the scene loads and renders as before, attribution kept, lint, typecheck, tests and e2e pass.
-      Requirements: Req 1, product rules (no brand names, licensed assets credited)
-      Tests: `components/PhoneCanvas/preparePhone.test.ts`, a name scan test over the GLB, scene render tests, `tests/e2e/` suite
+- [x] 54. Fix the flaky 3D dial geometry test
+      The test that uses `holeRadiusOf(phone.dial)` fails now and then. Reproduce it first (repeat runs, or a fixed seed or ordering), find the root cause, fix the cause, not the test. If the test itself is wrong, explain why before changing it.
+      Done when: the root cause is written in the commit message, the test passes on 20 repeat runs in a row, lint, typecheck and tests pass.
+      Requirements: Req 1
+      Tests: the existing dial geometry test, plus a test that would have caught the cause
+- [-] 55. Rename the model's brand-named internals
+  Rename the brand-named node, mesh and material names inside both GLB copies (`assets-src/phone/we500.glb` and `public/models/we500.glb`) to our own neutral names, and update the lookups in `components/PhoneCanvas/preparePhone.ts` and any tests that name them. Keep the CC BY attribution in README and in the app exactly as it is.
+  Done when: a scan of both GLB files and the repo finds no brand names, the scene loads and renders as before, attribution kept, lint, typecheck, tests and e2e pass.
+  Requirements: Req 1, product rules (no brand names, licensed assets credited)
+  Tests: `components/PhoneCanvas/preparePhone.test.ts`, a name scan test over the GLB, scene render tests, `tests/e2e/` suite
 - [ ] 56. Make tasks.md pass the spec format check
       `validate_spec_format` fails on this file because the task dependency graph uses "wave" where the validator wants "id". Fix the graph and anything else the validator reports, without changing any task's meaning or status.
       Done when: `validate_spec_format` reports no issues for tasks.md, and every task title, status and dependency is unchanged.
