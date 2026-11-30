@@ -198,7 +198,7 @@ describe('DialWheel', () => {
       new THREE.PlaneGeometry(1, 1),
       new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
     );
-    blocker.name = 'Handset_Western_Electric_500_Material_0';
+    blocker.name = 'Handset_WE500_Material_0';
     blocker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dial.normal);
     blocker.position.copy(dial.centre).addScaledVector(dial.normal, 0.3);
     object.add(blocker);

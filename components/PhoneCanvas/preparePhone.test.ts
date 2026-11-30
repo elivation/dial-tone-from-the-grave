@@ -227,10 +227,7 @@ describe('slime on the real dial', { timeout: REAL_MODEL_TEST_TIMEOUT }, () => {
   });
 
   it('lays every stain flat on the number plate, under 0.3 mm thick', () => {
-    const plate = descendantsNamed(
-      phone.object,
-      'Dial_Number_Plate_Western_Electric_500_Material_0',
-    )[0];
+    const plate = descendantsNamed(phone.object, 'Dial_Number_Plate_WE500_Material_0')[0];
     expect(plate).toBeDefined();
     const raycaster = new THREE.Raycaster();
     const down = phone.dial.normal.clone().negate();

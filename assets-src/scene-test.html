@@ -289,7 +289,7 @@ new GLTFLoader().load('./we500.glb', (gltf) => {
   });
   const bodyMat = phone.getObjectByProperty('isMesh', true).material;
   const seen = new Set();
-  phone.traverse((o) => { if (o.isMesh && o.material && !seen.has(o.material) && o.material.name === 'Western_Electric_500_Material') {
+  phone.traverse((o) => { if (o.isMesh && o.material && !seen.has(o.material) && o.material.name === 'WE500_Material') {
     seen.add(o.material); o.material.color.multiplyScalar(0.9); o.material.roughness = Math.min(1, o.material.roughness + 0.1); addDust(o.material, 0.22);
   }});
 

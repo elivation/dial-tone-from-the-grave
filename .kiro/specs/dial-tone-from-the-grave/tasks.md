@@ -163,7 +163,7 @@ The rotary dial is the hero feature and comes first within Phase 2.
 
   Inside the R3F `Canvas`: `DeskScene` with desk plane (Poly Haven webp texture, procedural dust GLSL shader via `onBeforeCompile`), `CandleGroup` (wax cylinder, five wax drips, brass holder, flame sprite, halo sprite, wick), all four lights (candle PointLight with per-frame flicker perturbing intensity and position via noise, key SpotLight, rim PointLight, sick-green DirectionalLight), contact shadow blob, `FogExp2(0x050302, 1.4)`, PMREM environment at intensity 0.08.
 
-  Load `we500.glb` with `useGLTF('/models/we500.glb')`. After load: apply a fine, faint dust film to the upward-facing `Western_Electric_500_Material` surfaces (`onBeforeCompile`, `DUST_AMOUNT` 0.12, high-frequency grain only so it never forms patches). Add procedural spider group near the cord (abdomen, thorax, eight `TubeGeometry` legs on `CatmullRomCurve3` paths, fine hair tubes on each leg, `MeshPhysicalMaterial` with sheen, subtle idle animation).
+  Load `we500.glb` with `useGLTF('/models/we500.glb')`. After load: apply a fine, faint dust film to the upward-facing `WE500_Material` surfaces (`onBeforeCompile`, `DUST_AMOUNT` 0.12, high-frequency grain only so it never forms patches). Add procedural spider group near the cord (abdomen, thorax, eight `TubeGeometry` legs on `CatmullRomCurve3` paths, fine hair tubes on each leg, `MeshPhysicalMaterial` with sheen, subtle idle animation).
 
   **Dial details (port from assets-src/scene-test.html):**
 

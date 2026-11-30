@@ -112,7 +112,7 @@ export function preparePhone(source: THREE.Object3D): PreparedPhone {
     if (
       !Array.isArray(material) &&
       material instanceof THREE.MeshStandardMaterial &&
-      material.name === 'Western_Electric_500_Material' &&
+      material.name === 'WE500_Material' &&
       !material.userData['dusted']
     ) {
       material.color.multiplyScalar(0.9);
