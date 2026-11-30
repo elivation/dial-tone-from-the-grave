@@ -12,58 +12,61 @@ The rotary dial is the hero feature and comes first within Phase 2.
 {
   "waves": [
     {
-      "wave": 1,
-      "tasks": ["1", "2", "3", "4", "5"],
-      "description": "Project scaffold and tooling"
+      "id": 0,
+      "tasks": ["1", "2", "3", "4", "5"]
     },
     {
-      "wave": 2,
-      "tasks": ["6", "7", "8", "9", "10", "41", "11", "12", "13", "14", "15", "16", "17", "18"],
-      "description": "Rotary dial, state machine, audio, asset optimisation, data and seeds (parallelisable)"
+      "id": 1,
+      "tasks": ["6", "7", "8", "9", "10", "41", "11", "12", "13", "14", "15", "16", "17", "18"]
     },
     {
-      "wave": 3,
-      "tasks": ["42", "19", "20", "21"],
-      "description": "3D scene, search route, spooky query, operators"
+      "id": 2,
+      "tasks": ["42", "19", "20", "21"]
     },
     {
-      "wave": 4,
-      "tasks": ["43", "22", "23", "24"],
-      "description": "3D dial drag, operator route, operator panel, streaming"
+      "id": 3,
+      "tasks": ["43", "22", "23", "24"]
     },
     {
-      "wave": 5,
-      "tasks": ["25", "26", "27", "28", "44"],
-      "description": "Phone book pages (3D and HTML) and static overlay. The core loop is complete here."
+      "id": 4,
+      "tasks": ["25", "26", "27", "28", "44"]
     },
     {
-      "wave": 6,
-      "tasks": ["45", "46", "48", "29", "30", "31", "32", "33"],
-      "description": "Dial a listing, incoming calls, Johannesburg check; limits, security, fallbacks and an early deploy"
+      "id": 5,
+      "tasks": ["45", "46", "48", "29", "30", "31", "32", "33"]
     },
     {
-      "wave": 7,
-      "tasks": ["47"],
-      "description": "The book keeps the session (needs the listing calls from 45)"
+      "id": 6,
+      "tasks": ["47"]
     },
     {
-      "wave": 8,
-      "tasks": ["34", "35", "36", "37", "38", "39", "40"],
-      "description": "Polish, end-to-end suite and submission docs"
+      "id": 7,
+      "tasks": ["34", "35", "36", "37", "38", "39", "40"]
     },
     {
-      "wave": 9,
-      "tasks": ["49", "50", "51"],
-      "description": "Polish round. Needs task 39 (docs done), not task 40, which stays open until the Devpost submission"
+      "id": 8,
+      "tasks": ["49", "50", "51"]
     },
     {
-      "wave": 10,
-      "tasks": ["52", "53", "54", "55", "56", "57"],
-      "description": "Second polish round: goo shapes, the sound bundle, test and spec fixes, model names, demo script and Devpost text. Needs task 39, not task 40"
+      "id": 9,
+      "tasks": ["52", "53", "54", "55", "56", "57"]
     }
   ]
 }
 ```
+
+Wave notes (ids start at 0, so each id is the old wave number minus one):
+
+- Wave 0: Project scaffold and tooling
+- Wave 1: Rotary dial, state machine, audio, asset optimisation, data and seeds (parallelisable)
+- Wave 2: 3D scene, search route, spooky query, operators
+- Wave 3: 3D dial drag, operator route, operator panel, streaming
+- Wave 4: Phone book pages (3D and HTML) and static overlay. The core loop is complete here.
+- Wave 5: Dial a listing, incoming calls, Johannesburg check; limits, security, fallbacks and an early deploy
+- Wave 6: The book keeps the session (needs the listing calls from 45)
+- Wave 7: Polish, end-to-end suite and submission docs
+- Wave 8: Polish round. Needs task 39 (docs done), not task 40, which stays open until the Devpost submission
+- Wave 9: Second polish round: goo shapes, the sound bundle, test and spec fixes, model names, demo script and Devpost text. Needs task 39, not task 40
 
 ## Tasks
 
