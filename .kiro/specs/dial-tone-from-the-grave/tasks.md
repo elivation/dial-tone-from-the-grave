@@ -49,7 +49,7 @@ The rotary dial is the hero feature and comes first within Phase 2.
     },
     {
       "id": 9,
-      "tasks": ["52", "53", "54", "55", "56", "57"]
+      "tasks": ["52", "53", "54", "55", "56", "57", "58"]
     }
   ]
 }
@@ -566,7 +566,7 @@ Wave notes (ids start at 0, so each id is the old wave number minus one):
 
   Tests: manual review
 
-- [ ] 40. Final pre-submission checks
+- [-] 40. Final pre-submission checks
 
   Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` against live URL. All must pass. Run Lighthouse on live URL (Performance >= 90, Accessibility >= 90, Best Practices >= 90 on mobile). Run brand name grep across all .md, .ts, .tsx files. Run em/en dash scan across all .md files. Confirm `.kiro/` not in `.gitignore`. Confirm `.env*` in `.gitignore` and no real secrets committed. Confirm vercel.json cron present and visible in Vercel dashboard. Confirm Devpost submission form complete: URL, description, video link, repo link. Submit by 2 December 2026.
 
@@ -622,6 +622,11 @@ Wave notes (ids start at 0, so each id is the old wave number minus one):
       Done when: both files are reviewed by the user, the brand name grep and dash scan are clean.
       Requirements: (submission requirement)
       Tests: manual review, brand name grep, dash scan
+- [ ] 58. Fix three live-site bugs found before recording
+      Found in Chrome on a Mac at a 1440x712 viewport (window 1440x1010, bookmarks bar showing). Find the root cause of each bug, fix the cause, and add a test that would have caught it. (1) The 3D book listings cannot be clicked or hovered: no pointer cursor, and no listing card (OpenedListing with its Dial button) appears after a 1023 search. (2) The page scrolls after hanging up: `window.scrollY` is 148, a black band shows under the scene, and `scrollHeight` is 1457 against an `innerHeight` of 712, because the off-screen accessible book section sits at y=712 and focus moves scroll it into view. The page must never scroll: scene fixed at 100dvh, no document overflow, off-screen panels must not grow the page. The WCAG focus-within reveal in `panel.ts` stays as it is. (3) The 3D handset never lifts off the cradle when picked up, while dialling, ringing or connected. It should lift, and settle back on hang-up, with reduced motion respected. Record the three bugs and fixes in `docs/polish-review.md`.
+      Done when: each root cause is written down, each fix has a test that fails without it, the full unit suite, lint, typecheck, build and e2e pass, and `docs/polish-review.md` records the three bugs and fixes.
+      Requirements: Req 1, Req 2, Req 5, Req 9.3, Req 9.4, Req 11
+      Tests: a PhoneBook3D hit-testing test at the 1440x712 viewport, an e2e scroll check after hang-up, a handset lift test with a reduced motion case
 
 ## Notes
 
