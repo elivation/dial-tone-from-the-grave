@@ -42,6 +42,7 @@ export function PhonePreview({
   page = 0,
   called = [],
   dogEared = false,
+  offHook = false,
 }: {
   wheel: number;
   dial: string;
@@ -51,6 +52,8 @@ export function PhonePreview({
   /** Ids of listings to ring in pencil. */
   called?: readonly string[];
   dogEared?: boolean;
+  /** The handset is lifted off the cradle, as during a call. */
+  offHook?: boolean;
 }) {
   const pages: Listing[][] =
     book === 'white' ? [FIXTURE_RESIDENTS] : [FIXTURE_BUSINESSES, FIXTURE_BUSINESSES_2];
@@ -93,6 +96,7 @@ export function PhonePreview({
     <main className="h-screen w-screen bg-black" data-replay={done ? 'done' : 'running'}>
       <PhoneCanvasLoader
         active
+        offHook={offHook}
         controller={dial === '' ? heldAt(wheel) : live}
         book={
           book

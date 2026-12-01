@@ -69,6 +69,8 @@ function buildPhone(): PreparedPhone {
     plate: undefined,
     // DialWheel never reads the decals. The painter, which does, is tested on its own.
     decals: {} as PreparedPhone['decals'],
+    // Nor the handset, which HandsetLift lifts and is tested on its own.
+    handset: {} as PreparedPhone['handset'],
   };
 }
 

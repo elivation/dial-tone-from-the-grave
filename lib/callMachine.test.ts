@@ -4,6 +4,7 @@ import {
   EMERGENCY_NUMBERS,
   callReducer,
   initialCallState,
+  isOffHook,
   type CallEvent,
   type CallState,
 } from './callMachine';
@@ -306,5 +307,26 @@ describe('callReducer properties', () => {
         );
       }),
     );
+  });
+});
+
+describe('isOffHook', () => {
+  it('[Req 2.2] the handset is off the cradle from pick up until hang up', () => {
+    const lifted: CallState[] = [
+      { status: 'off-hook' },
+      dialling('10'),
+      ringing,
+      connected,
+      { status: 'wrong-number' },
+      { status: 'busy' },
+      { status: 'emergency-notice' },
+      { status: 'incoming-message', messageIndex: 0 },
+    ];
+    for (const state of lifted) expect(isOffHook(state), state.status).toBe(true);
+  });
+
+  it('[Req 2.2] the handset rests on the cradle while idle and while the phone rings by itself', () => {
+    expect(isOffHook(initialCallState)).toBe(false);
+    expect(isOffHook({ status: 'ringing-in', messageIndex: 0 })).toBe(false);
   });
 });

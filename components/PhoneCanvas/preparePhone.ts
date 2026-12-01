@@ -13,6 +13,7 @@ import {
 } from './gooDecals';
 import { addPlateGooUv, buildWheelFilm } from './gooFilm';
 import { addSpills } from './gooSpill';
+import { rigHandset, type HandsetRig } from './handsetRig';
 import { radiusInDial } from './dialSpace';
 import { DUST_AMOUNT, PHONE_ROTATION_Y, PHONE_WIDTH } from './sceneConstants';
 
@@ -35,6 +36,8 @@ export type PreparedPhone = {
   bodyGoo: THREE.Group;
   /** What the painter needs to paint goo onto the wheel's face and the plate. */
   decals: GooDecals;
+  /** The handset and cradle plungers, which lift while the call is off the hook. */
+  handset: HandsetRig;
 };
 
 export type GooDecals = {
@@ -162,7 +165,9 @@ export function preparePhone(source: THREE.Object3D): PreparedPhone {
   // attach keeps each group where it is in the world. The wheel goo then turns with the wheel, the body goo stays put.
   wheel.attach(goo);
   object.attach(bodyGoo);
+  const handset = rigHandset(object);
   return {
+    handset,
     object,
     dial,
     wheel,

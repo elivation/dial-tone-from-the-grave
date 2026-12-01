@@ -37,10 +37,12 @@ vi.mock('@/components/PhoneCanvas/PhoneCanvasLoader', () => ({
     book,
     active,
     onSettled,
+    offHook,
   }: {
     book?: BookView;
     active: boolean;
     onSettled?: () => void;
+    offHook?: boolean;
   }) => {
     bookView.current = book;
     return (
@@ -51,6 +53,7 @@ vi.mock('@/components/PhoneCanvas/PhoneCanvasLoader', () => ({
         data-first={book?.results[0]?.id ?? ''}
         data-called={(book?.calledIds ?? []).join(',')}
         data-dogeared={String(book?.dogEared ?? false)}
+        data-off-hook={String(offHook ?? false)}
       >
         <button type="button" onClick={onSettled}>
           settle scene
@@ -124,6 +127,27 @@ describe('PhoneScene poster', () => {
     setCall({ status: 'off-hook' });
     render(<PhoneScene />);
     expect(screen.getByRole('complementary', { name: 'Sound' })).toBeInTheDocument();
+  });
+
+  it('[Req 2.2] tells the 3D scene the handset is lifted from pick up to hang up, but not while it rings by itself', () => {
+    setChat();
+    const states: Array<[CallState, string]> = [
+      [{ status: 'idle' }, 'false'],
+      [{ status: 'ringing-in', messageIndex: 0 }, 'false'],
+      [{ status: 'off-hook' }, 'true'],
+      [{ status: 'dialling', digits: '10' }, 'true'],
+      [
+        { status: 'ringing', operatorNumber: '1023', callee: 'operator', ringsRemaining: 2 },
+        'true',
+      ],
+      [{ status: 'connected', operatorNumber: '1023', callee: 'operator', turnIndex: 0 }, 'true'],
+    ];
+    for (const [state, offHook] of states) {
+      setCall(state);
+      const { unmount } = render(<PhoneScene />);
+      expect(scene(), state.status).toHaveAttribute('data-off-hook', offHook);
+      unmount();
+    }
   });
 
   it('[Req 5.3] leaves the scene asleep until the first tap', async () => {

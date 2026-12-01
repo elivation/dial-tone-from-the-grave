@@ -39,11 +39,14 @@ export default function PhoneCanvas({
   onReady,
   controller,
   book,
+  offHook = false,
 }: {
   onReady: () => void;
   controller: DialController;
   /** The open phone book. Left out until there is something to show. */
   book?: BookView | undefined;
+  /** The handset is in the caller's hand. */
+  offHook?: boolean;
 }) {
   return (
     <Canvas
@@ -62,7 +65,7 @@ export default function PhoneCanvas({
         <Desk />
         <Candle />
         <GooMotion />
-        <PhoneModel>
+        <PhoneModel offHook={offHook}>
           <DialWheel controller={controller} />
         </PhoneModel>
         <Spider />

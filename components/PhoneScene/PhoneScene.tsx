@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useBookSession } from '@/lib/useBookSession';
-import type { CallState } from '@/lib/callMachine';
+import { isOffHook, type CallState } from '@/lib/callMachine';
 import { LISTING_DEFAULT_MAX_TURNS } from '@/lib/listingGhost';
 import type { BusinessResult, ResidentResult } from '@/lib/listingSearch';
 import type { Listing } from '@/lib/sse';
@@ -153,6 +153,7 @@ export function PhoneScene() {
           controller={controller}
           active={gate.active}
           onSettled={gate.onSettled}
+          offHook={isOffHook(state)}
           book={
             chat.bookOpen
               ? {

@@ -38,6 +38,11 @@ export type CallEvent =
 
 export const initialCallState: CallState = { status: 'idle' };
 
+/** Whether the handset is in the caller's hand. A phone ringing by itself is still on the cradle. */
+export function isOffHook(state: CallState): boolean {
+  return state.status !== 'idle' && state.status !== 'ringing-in';
+}
+
 const IDLE: CallState = { status: 'idle' };
 
 /**

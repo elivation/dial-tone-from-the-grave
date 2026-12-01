@@ -22,6 +22,7 @@ async function Preview({ searchParams }: { searchParams: SearchParams }) {
       page={Number.isFinite(page) ? page : 0}
       called={called}
       dogEared={params['dogear'] === '1'}
+      offHook={params['offhook'] === '1'}
     />
   );
 }
@@ -32,7 +33,7 @@ async function Preview({ searchParams }: { searchParams: SearchParams }) {
  * digits round, as a finger would, and see what dialling leaves behind. Use `?book=business` or
  * `?book=white` to lay the phone book on the desk with invented results. With a book, `?page=1`
  * opens the second page, `?called=fixture-b2` rings a listing in pencil, `?dogear=1` folds the corner,
- * and clicking a listing on the page opens its details.
+ * and clicking a listing on the page opens its details. `?offhook=1` lifts the handset off the cradle.
  */
 export default function PhonePreviewPage({ searchParams }: { searchParams: SearchParams }) {
   if (process.env.NODE_ENV === 'production') notFound();

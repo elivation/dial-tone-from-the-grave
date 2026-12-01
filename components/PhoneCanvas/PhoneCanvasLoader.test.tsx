@@ -12,8 +12,10 @@ const sceneImported = vi.hoisted(() => vi.fn());
 // next/dynamic is React.lazy underneath: the loader runs on first render, not before. Each mount
 // gets its own lazy so that every test sees its own import.
 vi.mock('next/dynamic', () => ({
-  default: (load: () => Promise<{ default: ComponentType<{ onReady: () => void }> }>) => {
-    return function Dynamic(props: { onReady: () => void }) {
+  default: (
+    load: () => Promise<{ default: ComponentType<{ onReady: () => void; offHook?: boolean }> }>,
+  ) => {
+    return function Dynamic(props: { onReady: () => void; offHook?: boolean }) {
       const Scene = useMemo(
         () =>
           lazy(() => {
@@ -32,8 +34,12 @@ vi.mock('next/dynamic', () => ({
 }));
 // The real scene needs WebGL. Stand in a canvas that reports ready when asked.
 vi.mock('./PhoneCanvas', () => ({
-  default: function FakeCanvas({ onReady }: { onReady: () => void }) {
-    return <button onClick={onReady}>scene</button>;
+  default: function FakeCanvas({ onReady, offHook }: { onReady: () => void; offHook?: boolean }) {
+    return (
+      <button onClick={onReady} data-off-hook={String(offHook)}>
+        scene
+      </button>
+    );
   },
 }));
 vi.mock('./webgl', () => ({ hasWebGL: vi.fn() }));
@@ -76,6 +82,14 @@ describe('PhoneCanvasLoader', () => {
     rerender(<PhoneCanvasLoader controller={controller} active />);
     expect(await screen.findByRole('button', { hidden: true, name: 'scene' })).toBeInTheDocument();
     expect(sceneImported).toHaveBeenCalledTimes(1);
+  });
+
+  it('[Req 2.2] hands the off-hook state on to the scene, so the handset can lift', async () => {
+    const { rerender } = render(<PhoneCanvasLoader controller={controller} active />);
+    const scene = await screen.findByRole('button', { hidden: true, name: 'scene' });
+    expect(scene).toHaveAttribute('data-off-hook', 'false');
+    rerender(<PhoneCanvasLoader controller={controller} active offHook />);
+    expect(scene).toHaveAttribute('data-off-hook', 'true');
   });
 
   it('[Req 5.3] says it is connecting, politely, while the scene loads', () => {

@@ -7,6 +7,7 @@ import { preparePhone } from './preparePhone';
 import { createGooPainter, type GooPainter } from './gooPainter';
 import type { PreparedPhone } from './preparePhone';
 import { GooPainterContext, PhoneContext } from './useDialGeometry';
+import { HandsetLift } from './HandsetLift';
 
 export const PHONE_MODEL_URL = '/models/we500.glb';
 
@@ -25,8 +26,14 @@ function painterFor(phone: PreparedPhone): GooPainter {
   return painter;
 }
 
-/** The rotary phone. Children can read the dial with useDialGeometry(). */
-export function PhoneModel({ children }: { children?: ReactNode }) {
+/** The rotary phone, its handset lifted while `offHook`. Children can read the dial with useDialGeometry(). */
+export function PhoneModel({
+  children,
+  offHook = false,
+}: {
+  children?: ReactNode;
+  offHook?: boolean;
+}) {
   // The model uses meshopt compression. drei sets that decoder up by default, and Draco is not needed.
   const gltf = useGLTF(PHONE_MODEL_URL, false);
   const phone = useMemo(() => preparePhone(gltf.scene), [gltf.scene]);
@@ -40,6 +47,7 @@ export function PhoneModel({ children }: { children?: ReactNode }) {
     <PhoneContext.Provider value={phone}>
       <GooPainterContext.Provider value={painter}>
         <primitive object={phone.object} />
+        <HandsetLift rig={phone.handset} offHook={offHook} />
         {children}
       </GooPainterContext.Provider>
     </PhoneContext.Provider>

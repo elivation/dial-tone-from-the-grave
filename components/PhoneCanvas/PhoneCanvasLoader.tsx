@@ -27,10 +27,19 @@ type Props = {
   fallback?: ReactNode;
   /** The phone book to lay on the desk. Left out when there is none. */
   book?: BookView | undefined;
+  /** The handset is in the caller's hand, so the 3D handset is lifted off the cradle. */
+  offHook?: boolean;
 };
 
 /** The haunted desk: a still poster until `active`, then the 3D phone fading in over it. */
-export function PhoneCanvasLoader({ controller, active, onSettled, fallback = null, book }: Props) {
+export function PhoneCanvasLoader({
+  controller,
+  active,
+  onSettled,
+  fallback = null,
+  book,
+  offHook = false,
+}: Props) {
   // Asking for a WebGL context is itself work, so it waits for the first interaction too.
   const supported = useSyncExternalStore(subscribeNever, () => !active || hasWebGL(), assumeWebGL);
   const [ready, setReady] = useState(false);
@@ -45,7 +54,7 @@ export function PhoneCanvasLoader({ controller, active, onSettled, fallback = nu
     <div className="relative h-full w-full">
       {active && supported && (
         <div aria-hidden="true" className="absolute inset-0 touch-none">
-          <PhoneCanvas onReady={onReady} controller={controller} book={book} />
+          <PhoneCanvas onReady={onReady} controller={controller} book={book} offHook={offHook} />
         </div>
       )}
       <ScenePoster hidden={ready} />
