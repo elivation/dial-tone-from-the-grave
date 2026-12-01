@@ -363,6 +363,11 @@
         "executionId": "7020e23a-6bc3-4292-ab2b-89c8702940ca",
         "chatSessionId": "sess_a0560e59-3d22-4fdd-8cc2-7e6fd989ff09",
         "timestamp": 1796138235056
+      },
+      {
+        "executionId": "f3d3bbba-0f16-46f3-9cf3-a3412425f19a",
+        "chatSessionId": "sess_a0560e59-3d22-4fdd-8cc2-7e6fd989ff09",
+        "timestamp": 1796146053557
       }
     ],
     "49. Halloween dressing: pumpkin and cobwebs": [
@@ -481,6 +486,13 @@
         "executionId": "05ba93bb-71f3-47d7-854e-2f223d306ed5",
         "chatSessionId": "sess_a0560e59-3d22-4fdd-8cc2-7e6fd989ff09",
         "timestamp": 1796062813392
+      }
+    ],
+    "58. Fix three live-site bugs found before recording": [
+      {
+        "executionId": "7020e23a-6bc3-4292-ab2b-89c8702940ca",
+        "chatSessionId": "sess_a0560e59-3d22-4fdd-8cc2-7e6fd989ff09",
+        "timestamp": 1796138305057
       }
     ]
   }

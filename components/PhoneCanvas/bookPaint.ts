@@ -322,16 +322,16 @@ function resultMarker(g: CanvasRenderingContext2D, placed: PlacedEntry, mode: Bo
   const cell = cellOf(placed, mode);
   const left = cell.x + 4;
   const right = cell.x + cell.w - 4;
-  const base = cell.y + cell.h - 5;
+  const base = cell.y + cell.h - 7;
   g.save();
   // A light graphite shading over the row, because thin lines blur away when the page is small.
-  g.fillStyle = `${MARKER_STYLE}0.26)`;
+  g.fillStyle = `${MARKER_STYLE}0.4)`;
   g.fillRect(cell.x + 2, cell.y + 2, cell.w - 4, cell.h - 4);
   g.lineCap = 'round';
   g.lineJoin = 'round';
   for (const [alpha, width, lift] of [
-    [0.95, 6, 0],
-    [0.7, 4, 2.8],
+    [0.97, 9, 0],
+    [0.8, 6, 4],
   ] as const) {
     const phase = rnd() * Math.PI * 2;
     g.strokeStyle = `${MARKER_STYLE}${alpha})`;
@@ -347,10 +347,10 @@ function resultMarker(g: CanvasRenderingContext2D, placed: PlacedEntry, mode: Bo
   const top = cell.y + 6;
   const bottom = base - 6;
   g.strokeStyle = `${MARKER_STYLE}0.9)`;
-  g.lineWidth = 5.5;
+  g.lineWidth = 10;
   g.beginPath();
   for (let y = top; y <= bottom; y += 6) {
-    g.lineTo(cell.x + 5 + (rnd() - 0.5) * 1.4 + Math.sin(y * 0.2) * 0.6, y);
+    g.lineTo(cell.x + 8 + (rnd() - 0.5) * 1.4 + Math.sin(y * 0.2) * 0.6, y);
   }
   g.stroke();
   g.restore();
