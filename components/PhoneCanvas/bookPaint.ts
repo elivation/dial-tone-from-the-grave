@@ -6,6 +6,7 @@ import {
   PAGE_H,
   PAGE_W,
   cellOf,
+  type BookEntry,
   type BookLayout,
   type PageLayout,
   type PlacedEntry,
@@ -40,6 +41,12 @@ const CONDENSED = '"Arial Narrow", "DejaVu Sans Condensed", sans-serif';
 const SERIF = '"DejaVu Serif", Georgia, serif';
 const MONO = '"DejaVu Sans Mono", "Courier New", monospace';
 const INK = '#1a140c';
+/** Search results are printed darker than the filler around them, so they read as the rows to click. */
+const RESULT_INK = '#0a0603';
+const inkFor = (entry: BookEntry) => (entry.real ? RESULT_INK : `rgba(22,16,10,${entry.ink})`);
+
+/** The graphite of the result markers. Its own colour, so it can be told from the called-listing ring. */
+export const MARKER_STYLE = 'rgba(38,40,46,';
 
 type Paper = {
   base: [number, number, number];
@@ -133,10 +140,11 @@ function crossOut(g: CanvasRenderingContext2D, x: number, y: number, width: numb
 
 /** A business entry as the old book set it: bold name, address, and the numbers. */
 function businessEntry(g: CanvasRenderingContext2D, { entry, x, y, width }: PlacedEntry, rnd: Rnd) {
-  g.fillStyle = `rgba(22,16,10,${entry.ink})`;
+  g.fillStyle = inkFor(entry);
   g.textAlign = 'left';
   g.font = `bold ${entry.real ? 21 : 20}px ${CONDENSED}`;
   g.fillText(entry.name, x, y, width);
+  if (entry.real) g.fillText(entry.name, x + 0.7, y, width);
   g.font = `17px ${CONDENSED}`;
   g.fillText(entry.address, x + 10, y + 21, width - 10);
   if (entry.real) {
@@ -166,10 +174,11 @@ function businessEntry(g: CanvasRenderingContext2D, { entry, x, y, width }: Plac
 
 /** A white pages entry: SURNAME Initial and the number on one line, address under it. */
 function whiteEntry(g: CanvasRenderingContext2D, { entry, x, y, width }: PlacedEntry, rnd: Rnd) {
-  g.fillStyle = `rgba(22,16,10,${entry.ink})`;
+  g.fillStyle = inkFor(entry);
   g.textAlign = 'left';
   g.font = `bold ${entry.real ? 18 : 17}px ${CONDENSED}`;
   g.fillText(entry.name, x, y, width * 0.55);
+  if (entry.real) g.fillText(entry.name, x + 0.7, y, width * 0.55);
   g.font = `14px ${CONDENSED}`;
   const where = entry.suburb ? `${entry.address}, ${entry.suburb}` : entry.address;
   g.fillText(where, x + 8, y + 19, width * (entry.real ? 0.5 : 0.9));
@@ -304,6 +313,50 @@ function seedFor(text: string): number {
 }
 
 /**
+ * A faint pencil underline and a short bar in the margin of a result row, so the rows that can be
+ * clicked stand out from the filler. Everything stays inside the row's own cell, which is also its
+ * click area, and the wobble comes from the listing's id, so every run draws the same marks.
+ */
+function resultMarker(g: CanvasRenderingContext2D, placed: PlacedEntry, mode: BookSection) {
+  const rnd = seededRandom(seedFor(`mark:${placed.entry.id ?? ''}`));
+  const cell = cellOf(placed, mode);
+  const left = cell.x + 4;
+  const right = cell.x + cell.w - 4;
+  const base = cell.y + cell.h - 5;
+  g.save();
+  // A light graphite shading over the row, because thin lines blur away when the page is small.
+  g.fillStyle = `${MARKER_STYLE}0.26)`;
+  g.fillRect(cell.x + 2, cell.y + 2, cell.w - 4, cell.h - 4);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  for (const [alpha, width, lift] of [
+    [0.95, 6, 0],
+    [0.7, 4, 2.8],
+  ] as const) {
+    const phase = rnd() * Math.PI * 2;
+    g.strokeStyle = `${MARKER_STYLE}${alpha})`;
+    g.lineWidth = width;
+    g.beginPath();
+    for (let x = left; x <= right; x += 6) {
+      const along = (x - left) / (right - left);
+      const sag = Math.sin(along * Math.PI * 2 + phase) * 0.9 + (rnd() - 0.5) * 0.8;
+      g.lineTo(x, base - lift + sag + along * 1.2);
+    }
+    g.stroke();
+  }
+  const top = cell.y + 6;
+  const bottom = base - 6;
+  g.strokeStyle = `${MARKER_STYLE}0.9)`;
+  g.lineWidth = 5.5;
+  g.beginPath();
+  for (let y = top; y <= bottom; y += 6) {
+    g.lineTo(cell.x + 5 + (rnd() - 0.5) * 1.4 + Math.sin(y * 0.2) * 0.6, y);
+  }
+  g.stroke();
+  g.restore();
+}
+
+/**
  * A hand-drawn ring round a listing, in soft graphite: a slightly uneven ellipse that does not
  * quite close, drawn twice. It has its own generator, so it never changes the rest of the page.
  */
@@ -377,7 +430,7 @@ const PAGE_SEED: Record<Side, number> = { L: 13, R: 29 };
 
 /**
  * Paints one page. The print goes on its own layer so it can be laid down twice: blurred first, as
- * ink bleeding into the fibres, then sharp. The pencil rings go on top of the print, and rubbed patches, specks and fingerprints wear them with the rest. The folded corner is last.
+ * ink bleeding into the fibres, then sharp. The result markers and the pencil rings go on top of the print, and rubbed patches, specks and fingerprints wear them with the rest. The folded corner is last.
  * The generator is seeded, so every run makes the same page.
  */
 export function paintPage(
@@ -407,6 +460,9 @@ export function paintPage(
   ink.height = 0;
 
   const page = side === 'L' ? layout.left : layout.right;
+  for (const placed of page.entries) {
+    if (placed.entry.real) resultMarker(g, placed, layout.mode);
+  }
   for (const placed of page.entries) {
     if (placed.entry.id !== null && marks.calledIds.includes(placed.entry.id)) {
       pencilRing(g, placed, layout.mode);

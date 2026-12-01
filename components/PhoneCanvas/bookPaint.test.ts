@@ -1,10 +1,20 @@
 import { describe, it, expect } from 'vitest';
-import { composeBook, composeEmptyBook, PAGE_H, PAGE_W, type BookLayout } from './bookContent';
-import { paintPage, type CanvasFactory, type PageMarks } from './bookPaint';
-import { FIXTURE_BUSINESSES } from './__fixtures__/book';
+import {
+  cellOf,
+  composeBook,
+  composeEmptyBook,
+  PAGE_H,
+  PAGE_W,
+  type BookLayout,
+  type PlacedEntry,
+} from './bookContent';
+import { MARKER_STYLE, paintPage, type CanvasFactory, type PageMarks } from './bookPaint';
+import { hitsFor } from './bookHits';
+import { FIXTURE_BUSINESSES, FIXTURE_RESIDENTS } from './__fixtures__/book';
 import type { BusinessResult } from '@/lib/listingSearch';
 
-type Log = { texts: string[]; calls: string[] };
+type Point = { style: string; x: number; y: number };
+type Log = { texts: string[]; calls: string[]; points: Point[] };
 
 /** A 2D context that records what is drawn. jsdom has no canvas of its own. */
 function fakeContext(log: Log): CanvasRenderingContext2D {
@@ -25,6 +35,9 @@ function fakeContext(log: Log): CanvasRenderingContext2D {
           log.calls.push(`fillText:${text}`);
         };
       return (...args: unknown[]) => {
+        if ((key === 'moveTo' || key === 'lineTo') && typeof args[0] === 'number') {
+          log.points.push({ style: String(t.strokeStyle), x: args[0], y: Number(args[1]) });
+        }
         log.calls.push(`${key}:${args.length}`);
       };
     },
@@ -42,7 +55,7 @@ function run(
   book: BookLayout = composeBook(results, section),
   marks?: PageMarks,
 ) {
-  const log: Log = { texts: [], calls: [] };
+  const log: Log = { texts: [], calls: [], points: [] };
   const create: CanvasFactory = (width, height) =>
     ({ width, height, getContext: () => fakeContext(log) }) as unknown as HTMLCanvasElement;
   const canvas = paintPage(create, book, side, marks);
@@ -170,5 +183,76 @@ describe('paintPage marks', () => {
     expect(marked.filter((c) => c.startsWith('fillText'))).toEqual(
       plain.filter((c) => c.startsWith('fillText')),
     );
+  });
+});
+
+describe('paintPage result markers', () => {
+  const cases = [
+    { section: 'business', results: FIXTURE_BUSINESSES },
+    { section: 'white', results: FIXTURE_RESIDENTS },
+  ] as const;
+  const markerPoints = (log: Log) => log.points.filter((p) => p.style.startsWith(MARKER_STYLE));
+  const inside = (p: Point, placed: PlacedEntry, mode: 'business' | 'white') => {
+    const c = cellOf(placed, mode);
+    return p.x >= c.x && p.x <= c.x + c.w && p.y >= c.y && p.y <= c.y + c.h;
+  };
+
+  for (const { section, results } of cases) {
+    const layout = composeBook(results, section);
+    for (const side of ['L', 'R'] as const) {
+      const entries = side === 'L' ? layout.left.entries : layout.right.entries;
+      const real = entries.filter((p) => p.entry.real);
+      const filler = entries.filter((p) => !p.entry.real);
+
+      it(`[Req 5.6] ${section} ${side}: every result row is marked and the strokes stay inside it`, () => {
+        const points = markerPoints(run(section, side, [], layout).log);
+        for (const row of real) {
+          expect(points.filter((p) => inside(p, row, section)).length).toBeGreaterThan(4);
+        }
+        for (const p of points) expect(real.some((row) => inside(p, row, section))).toBe(true);
+      });
+
+      it(`[Req 5.6] ${section} ${side}: filler rows get no marker`, () => {
+        const points = markerPoints(run(section, side, [], layout).log);
+        for (const row of filler) {
+          expect(points.some((p) => inside(p, row, section))).toBe(false);
+        }
+      });
+
+      it(`[Req 5.6] ${section} ${side}: the marker is the same every run`, () => {
+        expect(markerPoints(run(section, side, [], layout).log)).toEqual(
+          markerPoints(run(section, side, [], layout).log),
+        );
+      });
+    }
+
+    it(`[Req 5.6] ${section}: the marked rows are exactly the clickable rows`, () => {
+      const hits = hitsFor(layout);
+      const markedIds = [...layout.left.entries, ...layout.right.entries]
+        .filter((p) => p.entry.real)
+        .map((p) => p.entry.id)
+        .sort();
+      expect([...hits.left, ...hits.right].map((h) => h.id).sort()).toEqual(markedIds);
+    });
+  }
+
+  it('[Req 5.6] a page with no results gets no marker', () => {
+    expect(markerPoints(run('business', 'L', [], composeEmptyBook('business')).log)).toEqual([]);
+  });
+
+  it('[Req 5.6] the called-listing ring is drawn after the marker, on top of it', () => {
+    const layout = composeBook(FIXTURE_BUSINESSES, 'business');
+    const first = [...layout.left.entries, ...layout.right.entries].find((p) => p.entry.real);
+    const id = first?.entry.id ?? '';
+    const side = layout.left.entries.some((p) => p.entry.id === id) ? 'L' : 'R';
+    const { points } = run('business', side, [], layout, { calledIds: [id], dogEared: false }).log;
+    const lastMarker = points.map((p) => p.style.startsWith(MARKER_STYLE)).lastIndexOf(true);
+    const firstRing = points.findIndex((p) => p.style.startsWith('rgba(78,78,86'));
+    expect(lastMarker).toBeGreaterThan(-1);
+    expect(firstRing).toBeGreaterThan(lastMarker);
+  });
+
+  it('[Req 5.6] the marker is not the colour of the called-listing ring', () => {
+    expect(MARKER_STYLE.startsWith('rgba(78,78,86')).toBe(false);
   });
 });
