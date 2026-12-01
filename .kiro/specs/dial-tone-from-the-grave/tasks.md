@@ -628,11 +628,11 @@ Wave notes (ids start at 0, so each id is the old wave number minus one):
       Done when: each root cause is written down, each fix has a test that fails without it, the full unit suite, lint, typecheck, build and e2e pass, and `docs/polish-review.md` records the three bugs and fixes.
       Requirements: Req 1, Req 2, Req 5, Req 9.3, Req 9.4, Req 11
       Tests: a PhoneBook3D hit-testing test at the 1440x712 viewport, an e2e scroll check after hang-up, a handset lift test with a reduced motion case
-- [-] 59. Zoom the camera in on the open book
-  While the book is open the camera glides to a closer framing on the book (about 0.6 s, eased, the existing glide) so the marked result rows are readable at 1440x712, 1440x900 and 390x844. When the book closes it glides back to the normal framing. Reduced motion jumps straight there. The zoom depends only on whether the book is open: dialling and calls add no camera moves. While zoomed the phone may sit partly out of frame, but the dialled number, the call panel, Hang up and Close the book stay on screen and usable. Hit areas stay exact after the move.
-  Done when: camera target tests (book opens, book closes, reduced motion jumps, call state alone changes nothing) pass; a render check at the three sizes shows the result rows readable; the click-opens-card e2e passes; lint, typecheck, unit, build, local e2e and live e2e pass; DEMO_SCRIPT.md shots 5 to 7 updated where the zoom changes the screen.
-  Requirements: Req 5, Req 9.3, Req 13
-  Tests: cameraFraming unit tests, a CameraRig target test, tests/render zoom check at 1440x712, 1440x900 and 390x844, tests/e2e/live-site-bugs.spec.ts [Req 5.6]
+- [x] 59. Zoom the camera in on the open book
+      While the book is open the camera glides to a closer framing on the book (about 0.6 s, eased, the existing glide) so the marked result rows are readable at 1440x712, 1440x900 and 390x844. When the book closes it glides back to the normal framing. Reduced motion jumps straight there. The zoom depends only on whether the book is open: dialling and calls add no camera moves. While zoomed the phone may sit partly out of frame, but the dialled number, the call panel, Hang up and Close the book stay on screen and usable. Hit areas stay exact after the move.
+      Done when: camera target tests (book opens, book closes, reduced motion jumps, call state alone changes nothing) pass; a render check at the three sizes shows the result rows readable; the click-opens-card e2e passes; lint, typecheck, unit, build, local e2e and live e2e pass; DEMO_SCRIPT.md shots 5 to 7 updated where the zoom changes the screen.
+      Requirements: Req 5, Req 9.3, Req 13
+      Tests: cameraFraming unit tests, a CameraRig target test, tests/render zoom check at 1440x712, 1440x900 and 390x844, tests/e2e/live-site-bugs.spec.ts [Req 5.6]
 
 ## Notes
 

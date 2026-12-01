@@ -511,6 +511,13 @@
         "chatSessionId": "sess_a0560e59-3d22-4fdd-8cc2-7e6fd989ff09",
         "timestamp": 1796157971707
       }
+    ],
+    "59. Zoom the camera in on the open book": [
+      {
+        "executionId": "028d0d30-075d-425f-8749-e25c0ec8a1dc",
+        "chatSessionId": "sess_a0560e59-3d22-4fdd-8cc2-7e6fd989ff09",
+        "timestamp": 1796160792259
+      }
     ]
   }
 }
