@@ -84,6 +84,23 @@ function findListingOnBook(page: Page) {
   });
 }
 
+/**
+ * The book drops in and the camera glides after the call ends, and on a loaded machine that takes
+ * seconds because the animation steps are capped per frame. A row found mid-drop is somewhere else
+ * once the book lands, and the canvas only raycasts on a pointer move, so a mouse that stops there
+ * gets no pointer. A person would move again. The test waits for the same row twice running instead.
+ */
+async function findSettledListing(page: Page) {
+  let previous: { x: number; y: number } | null = null;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const spot = await findListingOnBook(page);
+    if (spot && previous && spot.x === previous.x && spot.y === previous.y) return spot;
+    previous = spot;
+    await page.waitForTimeout(500);
+  }
+  return null;
+}
+
 test.describe('at 1440 by 712', () => {
   test.use({ viewport: { width: 1440, height: 712 } });
 
@@ -91,8 +108,8 @@ test.describe('at 1440 by 712', () => {
     await searchForAGeyser(page);
     await hangUp(page).click();
     await expect(page.getByRole('button', { name: 'Pick up the handset' })).toBeVisible();
-    const spot = await findListingOnBook(page);
-    expect(spot, 'a point on the book that shows the pointer').not.toBeNull();
+    const spot = await findSettledListing(page);
+    expect(spot, 'a point on the settled book that shows the pointer').not.toBeNull();
     if (!spot) return;
     await page.mouse.move(spot.x, spot.y);
     await expect
