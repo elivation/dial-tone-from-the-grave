@@ -35,7 +35,7 @@ test.describe('the session book', () => {
 
   test.describe('close-up', () => {
     test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 3 });
-    const clip = { x: 680, y: 480, width: 700, height: 240 };
+    const clip = { x: 700, y: 420, width: 720, height: 230 };
 
     test('[render] the marked page and the second page, close up', async ({ page }) => {
       test.setTimeout(180_000);
@@ -53,9 +53,9 @@ test.describe('clicking the page', () => {
   test('[render] clicking a listing on the painted page opens its details', async ({ page }) => {
     test.setTimeout(180_000);
     await openBook(page, 'book=business');
-    await page.mouse.move(1147, 580);
+    await page.mouse.move(994, 556);
     await page.screenshot({ path: `${OUT}/book-session-hover.png` });
-    await page.mouse.click(1147, 580);
+    await page.mouse.click(994, 556);
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole('button', { name: /^Dial / })).toBeVisible();
@@ -66,7 +66,7 @@ test.describe('clicking the page', () => {
     test.setTimeout(180_000);
     await openBook(page, 'book=business');
     // Bare paper below the last entry, on the right page.
-    await page.mouse.click(1250, 610);
+    await page.mouse.click(893, 631);
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 });

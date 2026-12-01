@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import * as THREE from 'three';
-import { bookCorners, fogDensityFor, frameCamera, PHONE_CORNERS } from './cameraFraming';
+import { bookCorners, fogDensityFor, frameCamera } from './cameraFraming';
 import { CAMERA_FOV, FOG_DENSITY } from './sceneConstants';
 
 /** Where a point lands on screen, -1 to 1 either way, for a camera placed by frameCamera. */
@@ -17,6 +17,7 @@ function project(point: THREE.Vector3, aspect: number, bookOpen: boolean) {
 
 const VIEWPORTS = [
   [1440, 900],
+  [1440, 712],
   [1280, 720],
   [390, 844],
   [844, 390],
@@ -34,12 +35,29 @@ describe('frameCamera', () => {
     }
   });
 
-  it.each(LANDSCAPE)('[Req 5.3] the phone stays whole beside the open book at %i by %i', (w, h) => {
-    for (const corner of PHONE_CORNERS) {
-      const p = project(corner, w / h, true);
-      expect(Math.abs(p.x)).toBeLessThanOrEqual(1);
-      expect(Math.abs(p.y)).toBeLessThanOrEqual(1);
-    }
+  it.each(VIEWPORTS)(
+    '[Req 5.3] the open book fills most of the screen, and is closer than the phone alone, at %i by %i',
+    (w, h) => {
+      const aspect = w / h;
+      const reach = Math.max(
+        ...bookCorners().flatMap((corner) => {
+          const p = project(corner, aspect, true);
+          return [Math.abs(p.x), Math.abs(p.y)];
+        }),
+      );
+      expect(reach).toBeGreaterThan(0.85);
+      expect(distanceOf(frameCamera(aspect, CAMERA_FOV, true))).toBeLessThan(
+        distanceOf(frameCamera(aspect, CAMERA_FOV, false)) * 0.8,
+      );
+    },
+  );
+
+  it.each(LANDSCAPE)('[Req 5.3] closing the book frames the phone again at %i by %i', (w, h) => {
+    const aspect = w / h;
+    const open = frameCamera(aspect, CAMERA_FOV, true);
+    const closed = frameCamera(aspect, CAMERA_FOV, false);
+    expect(open.target.distanceTo(closed.target)).toBeGreaterThan(0.01);
+    expect(closed.target.distanceTo(new THREE.Vector3(0.05, 0.055, 0))).toBeCloseTo(0, 9);
   });
 
   it.each(PORTRAIT)(
@@ -71,7 +89,7 @@ describe('frameCamera', () => {
       }),
     );
   });
-  it('[Req 5.3] for any window shape the open book fits, and in landscape the camera never moves closer than for the phone alone', () => {
+  it('[Req 5.3] for any window shape the open book fits and the camera is closer than for the phone alone', () => {
     fc.assert(
       fc.property(fc.double({ min: 0.4, max: 3, noNaN: true }), (aspect) => {
         for (const corner of bookCorners()) {
@@ -79,10 +97,9 @@ describe('frameCamera', () => {
           expect(Math.abs(p.x)).toBeLessThanOrEqual(1);
           expect(Math.abs(p.y)).toBeLessThanOrEqual(1);
         }
-        if (aspect < 1) return;
         const closed = frameCamera(aspect, CAMERA_FOV, false);
         const open = frameCamera(aspect, CAMERA_FOV, true);
-        expect(distanceOf(open)).toBeGreaterThanOrEqual(distanceOf(closed) - 1e-9);
+        expect(distanceOf(open)).toBeLessThan(distanceOf(closed));
       }),
     );
   });
@@ -95,7 +112,8 @@ describe('frameCamera', () => {
 
   it('[Req 5.3] the fog thins as the camera backs away, so a far view is not swallowed by it', () => {
     const near = frameCamera(1.6, CAMERA_FOV, false);
-    const far = frameCamera(1.0, CAMERA_FOV, true);
+    // A narrow screen backs away to keep the phone whole.
+    const far = frameCamera(0.45, CAMERA_FOV, false);
     const distance = (f: ReturnType<typeof frameCamera>) => f.position.distanceTo(f.target);
     expect(distance(far)).toBeGreaterThan(distance(near));
     expect(fogDensityFor(distance(far))).toBeLessThan(fogDensityFor(distance(near)));

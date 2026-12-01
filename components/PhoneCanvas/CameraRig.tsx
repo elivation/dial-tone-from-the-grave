@@ -9,7 +9,7 @@ import { fogDensityFor, frameCamera, type CameraFraming } from './cameraFraming'
 const SETTLE_RATE = 6;
 const ARRIVED = 0.0005;
 
-/** Looks at the phone, and moves back to take in the book when it is open. */
+/** Looks at the phone, and glides in on the book while it is open. */
 export function CameraRig({ bookOpen }: { bookOpen: boolean }) {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);

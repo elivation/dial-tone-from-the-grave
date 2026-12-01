@@ -58,16 +58,16 @@ test.describe('book fixes, desktop', () => {
     await page.screenshot({ path: `${OUT}/book-fixes-book-open.png` });
 
     // Bare paper in the middle of the left page does nothing.
-    await page.mouse.click(860, 680);
+    await page.mouse.click(480, 640);
     await expect(page.getByText('Page 2 of 2')).toHaveCount(1);
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
     // The left edge strip goes back, with a leaf turning. The browser clock is paused and stepped
     // by hand, so the leaf can be caught at set points of a 0.7 s turn instead of by luck.
-    const clip = { x: 640, y: 440, width: 760, height: 300 };
+    const clip = { x: 120, y: 400, width: 900, height: 320 };
     const now = await page.evaluate(() => Date.now());
     await page.clock.pauseAt(now + 1000);
-    await page.mouse.click(742, 600);
+    await page.mouse.click(208, 595);
     await page.clock.runFor(50);
     let elapsed = 0;
     for (const [i, stop] of [200, 350, 500, 650].entries()) {

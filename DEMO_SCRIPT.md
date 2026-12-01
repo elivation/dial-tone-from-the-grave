@@ -62,8 +62,8 @@ Shots 7, 8 and 12 show things only this build has: dialling a listing from the b
 
 ### 5. The book opens (0:41 to 0:55, 14 s)
 
-- On screen: the 3D phone book opening to the results, yellowed pages, candle light, the section tabs. The exchange numbers are printed beside each listing, like "HO 6-1019".
-- Action: let the book land and settle, then turn one page with the page controls. Point at a number with the cursor.
+- On screen: the 3D phone book opening to the results, yellowed pages, candle light, the section tabs, filling most of the frame with the phone half out of shot. The exchange numbers are printed beside each listing, like "HO 6-1019".
+- Action: let the book land and the camera glide in on it (about half a second), then turn one page with the page controls. Point at a number with the cursor.
 - Voice-over: "The answer lands in a phone book. Every number has an exchange, the way they used to print them."
 - Sound: the thump of the book landing on the desk and the swish of the page turn. Both are generated. Add nothing from outside the app.
 
@@ -76,7 +76,7 @@ Shots 7, 8 and 12 show things only this build has: dialling a listing from the b
 
 ### 7. Dial the listing from the book (1:02 to 1:18, 16 s)
 
-- On screen: the Dial button, the dialled display showing 61019, the listing circled in the book, the call panel.
+- On screen: the Dial button, the dialled display showing 61019, the listing circled in the book, the call panel over the zoomed book. The camera stays where it is while the call runs.
 - Action: press Dial on Sithole Hot Water. Wait for the ring, then let the ghost who answers say its opening line. Ask one short thing, like "are you open tonight?".
 - Voice-over: "No dialling by hand. The book dials for you, and whoever is in that listing picks up."
 - Sound: ring tone, then a voice with a different pitch from the 1023 operator. Do not quote the reply.
