@@ -10,6 +10,14 @@ describe('Home', () => {
     expect(screen.getByRole('main')).toHaveClass('desk-backdrop');
   });
 
+  it('[Req 9.3] pins the scene to the screen and clips it, so the off-screen book cannot make the page scroll', () => {
+    render(<Home />);
+    // Fixed at the full dynamic height, and clipped rather than hidden: overflow hidden still lets
+    // focus scroll the box, overflow clip does not.
+    expect(screen.getByRole('main')).toHaveClass('fixed', 'inset-x-0', 'top-0', 'h-dvh');
+    expect(screen.getByRole('main')).toHaveClass('overflow-clip');
+  });
+
   it('names the page for screen readers', () => {
     render(<Home />);
     expect(
