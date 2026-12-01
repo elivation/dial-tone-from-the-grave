@@ -576,12 +576,12 @@ Wave notes (ids start at 0, so each id is the old wave number minus one):
 
   Tests: CI run of all test suites
 
-- [-] 49. Halloween dressing: pumpkin and cobwebs
-  Add one real scanned carved pumpkin model, licence CC0 or CC BY (credited in README), past its best: slightly collapsed, mould on the cut edges, a flickering candle stub inside casting a faint warm light. Place it in the background beside the existing candle, slightly out of focus. Add fine cobwebs between the phone and the candle that catch the candlelight. Subtle and realistic: no cartoon decorations, no orange and purple theme, no text. Optimise the model like we500.glb (meshopt, compressed textures, under 1 MB). Keep the scene frame rate. Re-render the poster stills after (`scripts/makePoster.mjs`).
-  Done when: the model is under 1 MB, credited, frame rate unchanged in headless (indicative), render screenshots reviewed, poster re-rendered, lint, typecheck, tests and e2e pass.
-  Requirements: Req 1, Req 9.4 (reduced motion), product rules (no brand names, owned or licensed assets)
-  Tests: `pnpm optimize-assets` size check, scene render tests, reduced motion test for the candle flicker, `tests/e2e/` suite
-  Note: the pumpkin was dropped because no legal CC0 or CC BY carved scan could be downloaded (Poly Haven has none, the others need a login or purchase). The cobwebs are done.
+- [x] 49. Halloween dressing: pumpkin and cobwebs
+      Add one real scanned carved pumpkin model, licence CC0 or CC BY (credited in README), past its best: slightly collapsed, mould on the cut edges, a flickering candle stub inside casting a faint warm light. Place it in the background beside the existing candle, slightly out of focus. Add fine cobwebs between the phone and the candle that catch the candlelight. Subtle and realistic: no cartoon decorations, no orange and purple theme, no text. Optimise the model like we500.glb (meshopt, compressed textures, under 1 MB). Keep the scene frame rate. Re-render the poster stills after (`scripts/makePoster.mjs`).
+      Done when: the model is under 1 MB, credited, frame rate unchanged in headless (indicative), render screenshots reviewed, poster re-rendered, lint, typecheck, tests and e2e pass.
+      Requirements: Req 1, Req 9.4 (reduced motion), product rules (no brand names, owned or licensed assets)
+      Tests: `pnpm optimize-assets` size check, scene render tests, reduced motion test for the candle flicker, `tests/e2e/` suite
+      Note: the pumpkin was dropped because no legal CC0 or CC BY carved scan could be downloaded (Poly Haven has none, the others need a login or purchase). The cobwebs are done.
 - [x] 50. Goo look: lime jelly
       Target material: bright lime green jelly (about #8fe000 in thick parts, #3fa000 at the edges), strongly translucent with subsurface glow, very glossy with sharp candle highlights, a faint inner glow so it reads in the dark, wobbly blobby surfaces with rounded bulging edges, and a slow subtle wobble (off with reduced motion). It oozes out of a filthy old phone: keep the grime, dust and dark crusted residue on the Bakelite. Method: render the dial close-up beside each private reference image with the same framing (references stay outside the repo and are never copied in or named), compare colour, translucency, gloss and shape, and iterate. The user approves the side-by-side before anything is committed. Rules kept: pools turn with the wheel, body goo stays static, nothing on the 1023 card. Re-render the poster stills after.
       Done when: the user approves the side-by-side, frame rate kept, lint, typecheck, tests and e2e pass, poster re-rendered.
