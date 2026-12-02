@@ -566,7 +566,7 @@ Wave notes (ids start at 0, so each id is the old wave number minus one):
 
   Tests: manual review
 
-- [ ] 40. Final pre-submission checks
+- [x] 40. Final pre-submission checks
 
   Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` against live URL. All must pass. Run Lighthouse on live URL (Performance >= 90, Accessibility >= 90, Best Practices >= 90 on mobile). Run brand name grep across all .md, .ts, .tsx files. Run em/en dash scan across all .md files. Confirm `.kiro/` not in `.gitignore`. Confirm `.env*` in `.gitignore` and no real secrets committed. Confirm vercel.json cron present and visible in Vercel dashboard. Confirm Devpost submission form complete: URL, description, video link, repo link. Submit by 2 December 2026.
 
@@ -575,6 +575,7 @@ Wave notes (ids start at 0, so each id is the old wave number minus one):
   Requirements: all
 
   Tests: CI run of all test suites
+  Note: submitted on Devpost on 2 December 2026. Project page https://devpost.com/software/dial-tone-from-the-grave, demo video https://youtu.be/L6mq0ECah4Q (2:44, public).
 
 - [x] 49. Halloween dressing: pumpkin and cobwebs
       Add one real scanned carved pumpkin model, licence CC0 or CC BY (credited in README), past its best: slightly collapsed, mould on the cut edges, a flickering candle stub inside casting a faint warm light. Place it in the background beside the existing candle, slightly out of focus. Add fine cobwebs between the phone and the candle that catch the candlelight. Subtle and realistic: no cartoon decorations, no orange and purple theme, no text. Optimise the model like we500.glb (meshopt, compressed textures, under 1 MB). Keep the scene frame rate. Re-render the poster stills after (`scripts/makePoster.mjs`).

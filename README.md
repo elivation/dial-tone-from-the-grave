@@ -8,6 +8,8 @@ You pick up a haunted rotary phone, dial 1023, and a ghost operator asks what yo
 
 Live: https://dial-tone-from-the-grave.vercel.app
 
+Demo video: https://youtu.be/L6mq0ECah4Q
+
 All businesses, people and numbers in The Dead Pages are fictional.
 
 ## Run it locally
